@@ -9,8 +9,8 @@
 
 | Tool | Version | Used for |
 |---|---|---|
-| Node.js | 24 LTS (pg-boss needs ≥ 22.12); exact version in `.nvmrc` | API, worker, web, scripts |
-| pnpm | through Corepack; exact version in `package.json#packageManager` | Workspaces |
+| Node.js | 24 LTS (pg-boss needs ≥ 22.12); exact version in `.nvmrc`, selected with `nvm use` | API, worker, web, scripts |
+| pnpm | through Corepack (`corepack enable pnpm` once per Node.js install); exact version in `package.json#packageManager` | Workspaces |
 | Docker Desktop | recent | Docker Compose, Testcontainers |
 | Stripe CLI | recent | Local webhooks, test clocks, event replay |
 | pre-commit, gitleaks | recent | Secret scanning before every commit |
@@ -20,6 +20,14 @@
 
 After cloning, run `pre-commit install` once. Hook versions are pinned in `.pre-commit-config.yaml`; the
 first run builds gitleaks, which takes a minute.
+
+**Why Node.js 24.** It receives security fixes until 2028-04-30, which covers this project. Node.js 26
+becomes LTS on 2026-10-28, but Node.js 25 and later no longer bundle Corepack. Moving to 26 means changing
+`.nvmrc`, the Node.js image tags and `@types/node`, and installing pnpm another way on the workstation, in
+CI and in the images (with the matching change to [AGENTS.md](../AGENTS.md)).
+
+**Package age.** pnpm doesn't resolve a package version until it is a day old (`minimumReleaseAge` in
+`pnpm-workspace.yaml`), as a guard against compromised releases that are pulled within hours.
 
 ### Accounts
 
@@ -84,8 +92,11 @@ one seeded project are asserted by a test, so the dashboard numbers can be check
 ### Everyday commands
 
 ```bash
+nvm use                     # Node.js version from .nvmrc
 pnpm dev                    # Vite dev server with hot reload; API and worker keep running in Compose
-pnpm verify                 # everything CI runs: lint, typecheck, unit, integration, build, cdk synth tests
+pnpm verify                 # everything CI runs: format check, lint, typecheck, unit and integration tests, build
+pnpm format                 # rewrite files with Prettier (pnpm format:check only reports)
+pnpm lint                   # ESLint in every package (pnpm typecheck and pnpm build likewise, through Turborepo)
 pnpm test                   # unit tests
 pnpm test:integration       # integration tests against a real PostgreSQL (Testcontainers)
 pnpm test:e2e               # Playwright against the running Compose stack

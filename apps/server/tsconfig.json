@@ -1,0 +1,10 @@
+{
+  "extends": "@project-budgets/config/tsconfig/node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "types": ["node"],
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
+  "include": ["src", "*.ts"]
+}

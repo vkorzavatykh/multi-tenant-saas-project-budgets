@@ -267,7 +267,8 @@ The provider is OpenAI; the model is chosen at the start of M3 from the evaluati
 - Structured JSON logs (pino) with `request_id`, `organisation_id`, `user_id` and, in the worker, `job_id`
   and queue name. No request bodies, tokens or descriptions in logs.
 - Health endpoints: `/health/live` (process up) and `/health/ready` (database reachable, migrations
-  applied) for the API, and the same for the worker on an internal port.
+  applied). The API serves them under its `/api` prefix (`/api/health/ready`), because the edge forwards
+  `/api/*` unchanged; the worker serves them without a prefix on an internal port.
 - Job state (queued, active, failed, dead letter) is visible through pg-boss tables; a small read-only admin
   page or a SQL script in the runbook is enough.
 

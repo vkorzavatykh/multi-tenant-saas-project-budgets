@@ -70,14 +70,22 @@ Details: [runbook.md](runbook.md) §1.
 
 ## Phase 2 — Repository skeleton + spike
 
-- [ ] **P2-01** Monorepo skeleton (ADR-017): `apps/web` (React + Vite), `apps/server` with
+- [x] **P2-01** Monorepo skeleton (ADR-017): `apps/web` (React + Vite), `apps/server` with
   `main.api.ts` and `main.worker.ts`, `packages/db`, `packages/contracts`, `packages/config`. TypeScript strict, ESLint,
   Prettier. All versions pinned.
   AC: `pnpm verify` (lint, typecheck, unit tests) is green on the empty skeleton.
-- [ ] **P2-02** Docker Compose: `postgres` (an init script creates `app_owner` and `app_runtime`),
-  `migrate`, `api`, `worker`, `web` (nginx serving the built app, the `/api` proxy, the deep-link fallback
-  and security headers), `mailpit`.
-  AC: `docker compose up` starts everything; `/health/ready` is green for API and worker.
+  Done 2026-10-09: Node.js 24.21.0, pnpm 12.10.1. TypeScript is 6.0.3, not 7: typescript-eslint supports
+  TypeScript below 6.1. NestJS 12 is ESM-only, so every package is ESM. pg-boss 12.37.1 is pinned (ADR-004).
+- [ ] **P2-06** First migration: schemas, grants, `organisations` and `memberships` with RLS. The roles
+  come from the PostgreSQL init script (`app_owner` can't create roles), which the Testcontainers harness
+  and, from P2-02, Docker Compose both use. Testcontainers test harness. Done before P2-02 (owner's decision,
+  2026-10-09), so Compose starts with a real migration.
+  AC: one database integration test runs locally and in CI.
+- [ ] **P2-02** Docker Compose: `postgres` (the init script from P2-06 creates `app_owner` and
+  `app_runtime`), `migrate`, `api`, `worker`, `web` (nginx serving the built app, the `/api` proxy, the
+  deep-link fallback and security headers), `mailpit`.
+  AC: `docker compose up` starts everything; readiness is green for the API (`/api/health/ready`, behind the
+  `/api` prefix like every API route) and the worker (`/health/ready` on its internal port).
 - [x] **P2-03** Documentation under `docs/`: domain, architecture, decisions, security, runbook, backlog.
   AC: every link works.
 - [x] **P2-04** `CLAUDE.md` / `AGENTS.md` with the repository's working rules.
@@ -85,9 +93,6 @@ Details: [runbook.md](runbook.md) §1.
   build. Actions pinned by SHA, `permissions: contents: read`.
   AC: `pnpm verify` runs exactly the workflow's steps and is green; `actionlint` passes on the workflow.
   The workflow first runs on GitHub at publication (ADR-020).
-- [ ] **P2-06** First migration: roles and grants, schemas, `organisations` and `memberships` with RLS.
-  Testcontainers test harness.
-  AC: one database integration test runs locally and in CI.
 - [ ] **P2-07** **Spike.** Prove or disprove each claim and record the commands and results in
   `docs/spike.md`:
   1. Drizzle + `node-postgres`: a request-scoped transaction with `set_config(..., true)`; a pooled

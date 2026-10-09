@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+  - packages/*
+
+# `pnpm add` writes exact versions; every dependency is pinned (AGENTS.md).
+savePrefix: ''
+
+# Packages published less than a day ago are not resolved. This is pnpm's default, kept explicit.
+minimumReleaseAge: 1440
