@@ -1,0 +1,31 @@
+# Node.js and build output
+node_modules/
+dist/
+build/
+out/
+.next/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+
+# AWS CDK synthesis output
+cdk.out/
+
+# Local environment files and key material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/

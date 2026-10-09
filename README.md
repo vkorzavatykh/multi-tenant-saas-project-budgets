@@ -1,0 +1,41 @@
+# Multi-Tenant SaaS: Project Budgets
+
+> **Personal proof of concept.** A production-like multi-tenant SaaS, built as a personal proof of concept.
+> It is not client work and not a commercial product. See [Disclaimer](#disclaimer).
+
+## Status
+
+Planning. Nothing is implemented yet. This README will describe the system as it gets built.
+
+## Overview
+
+A small B2B SaaS in which agencies track project budgets: organisations and their members, projects with
+budgets and effective-dated rates, time entries imported from CSV, consumed budget, burn rate and alerts.
+
+The feature set is deliberately small. The project focuses on the parts of a SaaS that tend to break in
+production, and each of them is meant to be backed by a test:
+
+- tenant isolation, enforced by the application and by PostgreSQL row-level security;
+- subscription billing with Stripe in test mode, including replayed and out-of-order webhooks;
+- background jobs that recover when a worker stops halfway through;
+- deterministic money calculations, with AI used only to explain results, never to compute them.
+
+## Planned Stack
+
+Next.js · NestJS · PostgreSQL · a durable job queue · Stripe (test mode) · Docker Compose · GitHub Actions ·
+AWS CDK
+
+## About the Author
+
+By Volodymyr Korzavatykh, co-founder of [Frontward Solutions](https://frontward-solutions.com), as a
+Frontward Solutions proof of concept.
+
+## Disclaimer
+
+This repository is a production-like personal proof of concept, built to demonstrate the design and
+engineering of a multi-tenant SaaS. It does not represent client work, it is not a commercial product, and
+it is not a highly available production deployment. All data in it is synthetic.
+
+## License
+
+[MIT](LICENSE)
