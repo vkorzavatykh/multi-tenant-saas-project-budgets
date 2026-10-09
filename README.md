@@ -27,8 +27,8 @@ GitHub Actions · AWS CDK (S3 + CloudFront, ECS Fargate, RDS)
 
 ## About the Author
 
-By Volodymyr Korzavatykh, co-founder of [Frontward Solutions](https://frontward-solutions.com), as a
-Frontward Solutions proof of concept.
+By Volodymyr Korzavatykh, Senior Full-Stack Engineer at
+[Frontward Solutions](https://frontward-solutions.com), as a Frontward Solutions proof of concept.
 
 ## Disclaimer
 
