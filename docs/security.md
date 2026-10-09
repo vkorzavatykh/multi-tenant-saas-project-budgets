@@ -1,0 +1,170 @@
+# Security Model
+
+## 1. What we protect
+
+| Asset | Why it matters |
+|---|---|
+| Tenant data: clients, projects, budgets, people, rates, time entries, uploaded files | Rates and budgets are commercially sensitive; one tenant must never see another's |
+| Accounts and sessions | Access to everything above |
+| Roles and memberships | Decide who can change rates, budgets and billing |
+| Billing state | Decides limits; must not be forgeable through fake webhooks |
+| The audit log | Evidence of who changed what; must not be rewritable |
+| AI spend | Real money per call; must have a hard ceiling |
+
+All data in the repository, the seed and the screenshots is synthetic.
+
+## 2. Trust boundaries
+
+```mermaid
+flowchart LR
+    browser([Browser<br/>untrusted input]) -->|HTTPS, session cookie| edge[Edge<br/>CloudFront / nginx]
+    edge -->|/api/*| api[API]
+    stripe([Stripe]) -->|signed webhooks| api
+    api -->|app_runtime, RLS| db[(PostgreSQL)]
+    worker[Worker] -->|app_runtime, RLS| db
+    worker -->|facts only| ai([AI provider])
+    worker -->|API key| stripe2([Stripe API])
+    files[(Uploaded CSV<br/>untrusted content)] --> worker
+```
+
+| Boundary | What crosses it | Control |
+|---|---|---|
+| Internet → edge | Every request | CloudFront is the only public entry point; the web app's S3 bucket is private (Origin Access Control); the ALB is internal and accepts traffic only from CloudFront's VPC origin (ADR-016) |
+| Browser → API | Requests, uploads, the organisation ID in the URL | Session authentication, membership check, role permissions, input validation, size limits |
+| Stripe → API | Webhooks | Signature verification on the raw body; event IDs stored (BIL-03, BIL-04) |
+| API / worker → database | All queries | `app_runtime` role, RLS on every tenant table, transaction-scoped tenant context |
+| Uploaded file → worker | CSV content | Streaming parser, size and row limits, strict per-row validation (IMP-04, IMP-08) |
+| Worker → AI provider | Facts for one project | Facts built under the tenant context; no other tenant's data, no personal data beyond names already in the facts |
+| AI provider → worker | Explanation text | Schema validation and the number check (AI-02); no tools, so the response can't trigger actions |
+
+## 3. Identities and permissions
+
+**Users.** Email and password through Better Auth (ADR-008), with email verification and the library's
+rate limiting on sign-in and sign-up. Sessions are cookies: `HttpOnly`, `Secure` (outside local
+development), `SameSite=Lax`, first-party thanks to the single origin (ADR-009).
+
+**Roles in an organisation.** `owner`, `admin`, `member`, with the matrix in [domain](domain.md) §4. The API
+checks the role on every endpoint (ACC-01); the UI hides actions only for convenience.
+
+**Database roles** (ADR-007):
+
+| Role | Owner of tables | `BYPASSRLS` | Used by |
+|---|:---:|:---:|---|
+| `app_owner` | yes | no | Migrations only |
+| `app_runtime` | no | no | API and worker |
+
+**Service credentials.**
+
+| Credential | Where it lives locally | Where it lives on AWS |
+|---|---|---|
+| Database passwords | `.env` (not committed; `.env.example` holds placeholders) | RDS-managed master secret (bootstrap only) and a runtime password, both in Secrets Manager |
+| Better Auth secret | `.env` | Secrets Manager |
+| Stripe secret key (test mode) and webhook signing secret | `.env` | Secrets Manager |
+| OpenAI API key ([M3](architecture.md#1-scope-and-milestones)) | `.env` | Secrets Manager |
+
+ECS tasks read secrets through task definition secret references; nothing secret is baked into the image
+or written to logs.
+
+## 4. Tenant isolation in depth
+
+Layer 1, the application (ADR-006):
+
+1. The organisation ID in the URL is a request, not a fact.
+2. The membership query runs with only `app.user_id` set. The `memberships` policy allows rows where
+   `user_id = app.user_id` **or** `organisation_id = app.organisation_id`, so a user can see their own
+   memberships before a tenant is chosen, and the members of the organisation they're in after.
+3. Only after a membership is found does the API set `app.organisation_id`, for this transaction only.
+
+Layer 2, the database:
+
+- Every tenant table has RLS enabled and forced, with a policy on `organisation_id =
+  current_setting('app.organisation_id', true)::uuid` for reads and writes (`USING` and `WITH CHECK`).
+- Composite foreign keys include `organisation_id`, so a row can't point at another tenant's row even
+  through a bug in the application.
+- `app_runtime` can't bypass RLS (ADR-007).
+
+Layer 3, the tests (the isolation suite, TEN-03):
+
+- Two seeded organisations. For **every** tenant endpoint, the suite calls it as a member of organisation A
+  with IDs from organisation B and expects 404, and checks that lists and filters never return B's rows.
+- The same for file downloads and for jobs enqueued with B's IDs under A's context.
+- A deliberately unfiltered query run as `app_runtime` returns only the current tenant's rows: RLS alone
+  holds even when the application layer is wrong.
+- A pool test runs requests for A and B on the same pooled connection and checks that no setting survives
+  a transaction (TEN-04).
+
+## 5. Input handling
+
+- **Validation** at the API edge with schemas (DTOs); unknown fields are rejected.
+- **Uploads:** multipart only, up to 10 MB, `.csv` with a text content type, parsed as a stream, at most
+  100,000 rows (IMP-08). Files are stored under a server-generated key, never under the uploaded name.
+- **Output:** user-provided text (names, descriptions, import errors) is rendered as text by React; no HTML
+  rendering of user content.
+- **Security headers:** `Content-Security-Policy` (scripts, styles and connections from the same origin
+  only; `frame-ancestors 'none'`), `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy`. CloudFront sets them through a response headers policy, and nginx sets the same headers
+  locally. Checkout and the billing portal are Stripe-hosted redirects, so no third-party script is allowed.
+- **CSRF:** cookies are `SameSite=Lax`, state-changing requests require a JSON or multipart body and pass
+  an `Origin` check. The spike confirms what Better Auth already covers ([P2-07](backlog.md#phase-2--repository-skeleton--spike)).
+- **IDs** are UUIDs, but nothing relies on them being hard to guess; authorisation is always checked.
+
+## 6. Stripe webhooks
+
+- The endpoint reads the **raw** request body and verifies the `Stripe-Signature` header with the signing
+  secret and Stripe's timestamp tolerance; anything invalid gets 400 and isn't stored (BIL-04).
+- Events are stored by ID with `ON CONFLICT DO NOTHING`, so a replay is acknowledged and ignored (BIL-03).
+- The worker fetches the subscription from Stripe rather than trusting the payload (BIL-02).
+- The Stripe customer ID → organisation mapping is set when the owner starts checkout, and the
+  organisation ID is also kept in Stripe metadata as a cross-check.
+
+## 7. AI-specific risks (M3)
+
+| Risk | Mitigation | Rule |
+|---|---|---|
+| Prompt injection through time entry descriptions | Descriptions are passed as quoted, delimited data; the instruction says they're data; AI has no tools; the output must match a schema and the number check | AI-02, AI-03 |
+| Wrong numbers presented as facts | Every number in the explanation must appear in the facts; otherwise the explanation is rejected | AI-02 |
+| Cross-tenant data in a prompt | Facts are built with SQL under the tenant context, through RLS | AI-01 |
+| Runaway cost | Pro plan only, 50 explanations per organisation per month, a 24-hour cache, and a monthly budget on the OpenAI project | AI-04 |
+| Provider outage | Jobs time out, no retry storm, the rest of the product is unaffected | AI-05 |
+
+## 8. Audit log
+
+- Written in the same transaction as the change it records (AUD-01), so there's no change without an entry
+  and no entry without a change.
+- `app_runtime` has `INSERT` and `SELECT` on `audit_log`, but not `UPDATE` or `DELETE` (AUD-02).
+- Readable by owners and admins of the same organisation only (AUD-03).
+
+## 9. Repository and supply chain hygiene
+
+- **No secrets in Git, ever.** gitleaks runs as a pre-commit hook from the first commit, because the
+  whole history becomes public at publication. Only `.env.example` with placeholders is committed.
+- Lockfile committed; dependencies pinned through it; Dependabot turned on at publication.
+- GitHub Actions pinned by commit SHA, with `permissions: contents: read` at the top level of every
+  workflow.
+- Container images built from pinned base images; the application runs as a non-root user.
+
+## 10. Threats considered
+
+| Threat | Mitigation | Proof |
+|---|---|---|
+| A user reads another organisation's data by changing an ID in the URL | Membership check, RLS, 404 for foreign IDs | Isolation suite (TEN-01, TEN-03) |
+| A forgotten `WHERE organisation_id` in new code | RLS blocks the rows anyway | Unfiltered-query test (ADR-006) |
+| Tenant context leaks between pooled connections | Transaction-local settings | Pool test (TEN-04) |
+| A job processes another tenant's records | Jobs run under the tenant context from the payload | TEN-05 |
+| An admin makes themselves owner, or the last owner leaves | Role rules in the API | ACC-02, ACC-03 |
+| An invitation is used by someone else | Verified email must match; single use; expiry; token stored as a hash | INV-01 … INV-05 |
+| A forged webhook grants the Pro plan | Signature verification; state fetched from Stripe | BIL-02, BIL-04 |
+| A replayed webhook changes the state twice | Event IDs stored | BIL-03 |
+| Two concurrent requests exceed the plan limit | Limit checked in the transaction with a lock | BIL-05 |
+| A huge or malformed CSV exhausts memory | Streaming parser, size and row limits | IMP-08 |
+| Audit records are altered | Insert-only grants | AUD-02 |
+| Prompt injection, invented numbers, AI cost | See §7 | AI-01 … AI-05 |
+| Someone calls the API directly, bypassing CloudFront | The ALB is internal; its security group allows only CloudFront's VPC origin | ADR-016; checked in [P10-03](backlog.md#phase-10--aws-deployment-m3) |
+| The web app's bucket is read directly | S3 Block Public Access; only CloudFront reads it, through Origin Access Control | ADR-016 |
+| A secret is committed | gitleaks pre-commit; GitHub push protection at publication | — |
+
+## 11. Out of scope (this proof of concept)
+
+Multi-factor authentication and SSO; account deletion and data export; a WAF and DDoS protection beyond
+AWS defaults; antivirus scanning of uploads (only CSV is accepted and parsed as text); penetration testing;
+compliance certifications; data retention policies.

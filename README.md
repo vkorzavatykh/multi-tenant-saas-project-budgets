@@ -5,7 +5,9 @@
 
 ## Status
 
-Planning. Nothing is implemented yet. This README will describe the system as it gets built.
+The design is agreed and the architecture is frozen ([decisions](docs/decisions.md)). Implementation is
+starting with the repository skeleton; nothing runs yet. This README will describe the system as it gets
+built.
 
 ## Overview
 
@@ -24,6 +26,17 @@ production, and each of them is meant to be backed by a test:
 
 React (Vite) · NestJS · PostgreSQL · a durable job queue · Stripe (test mode) · Docker Compose ·
 GitHub Actions · AWS CDK (S3 + CloudFront, ECS Fargate, RDS)
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Domain](docs/domain.md) | Glossary, data model, roles, the rules catalogue (each rule has an ID and a test), CSV format, calculations, plans |
+| [Architecture](docs/architecture.md) | Milestones, system context, tenant context, background jobs, data, billing and AI flows, environments |
+| [Decisions](docs/decisions.md) | Architecture decision log (ADR-001 … ADR-021) |
+| [Security](docs/security.md) | Assets, trust boundaries, identities, tenant isolation in depth, threats |
+| [Backlog](docs/backlog.md) | Phases and tasks with acceptance criteria; task IDs appear in commit messages |
+| [Runbook](docs/runbook.md) | Prerequisites, costs, local development, failure drills, AWS sessions |
 
 ## About the Author
 

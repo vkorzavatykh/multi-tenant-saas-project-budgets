@@ -1,0 +1,200 @@
+# Runbook, Prerequisites and Costs
+
+> Commands are the **planned** interface; script names and flags are settled during implementation and
+> this file is updated with them.
+
+## 1. Prerequisites
+
+### Local tools
+
+| Tool | Version | Used for |
+|---|---|---|
+| Node.js | 24 LTS (pg-boss needs ≥ 22.12); exact version in `.nvmrc` | API, worker, web, scripts |
+| pnpm | through Corepack; exact version in `package.json#packageManager` | Workspaces |
+| Docker Desktop | recent | Docker Compose, Testcontainers |
+| Stripe CLI | recent | Local webhooks, test clocks, event replay |
+| pre-commit, gitleaks | recent | Secret scanning before every commit |
+| actionlint | recent | Checks the CI workflow while the repository is local (ADR-020) |
+| k6 | recent | Load measurements ([M3](architecture.md#1-scope-and-milestones)) |
+| AWS CLI v2, AWS CDK CLI | recent; CDK version pinned in `infra/package.json` | Deployment (M3) |
+
+After cloning, run `pre-commit install` once. Hook versions are pinned in `.pre-commit-config.yaml`; the
+first run builds gitleaks, which takes a minute.
+
+### Accounts
+
+| Account | Needed from | Notes |
+|---|---|---|
+| Stripe | M2 | Test mode only. No live keys are ever used |
+| OpenAI | M3 | A dedicated project with its own API key and a monthly budget |
+| AWS | M3 | A personal account used only for proofs of concept, ideally on the Free account plan; IAM Identity Center user, no long-lived access keys; AWS Budget with alerts, credits excluded |
+| DNS for frontward-solutions.com | M3 | Once at the start (NS records for `budgets`) and once at the end (remove them) |
+
+## 2. Costs
+
+| Item | Cost |
+|---|---|
+| Local development, CI on GitHub-hosted runners | 0 |
+| Stripe test mode | 0 |
+| OpenAI | A few US dollars for the whole project: the evaluation set plus demo use, within the project's monthly budget |
+| AWS | Per hour while deployed; see below. Nothing runs between sessions |
+
+AWS on-demand prices in `eu-central-1`, rounded. **Approximate; check in the AWS Pricing Calculator
+before the first deploy.**
+
+| Resource | Size | ≈ per hour | ≈ per month if left on |
+|---|---|---:|---:|
+| Fargate: API | 0.5 vCPU, 1 GB | 0.028 | 21 |
+| Fargate: worker | 0.25 vCPU, 0.5 GB | 0.014 | 10 |
+| RDS PostgreSQL | `db.t4g.micro`, single-AZ, 20 GB gp3 | 0.022 | 16 |
+| Application Load Balancer | 1, internal, minimal LCU | 0.03 | 22 |
+| Public IPv4 addresses | 2 (API and worker tasks; the ALB is internal) | 0.01 | 7 |
+| CloudFront, S3 (web app) | within CloudFront's always-free monthly allowance | — | about 0 |
+| Secrets Manager, CloudWatch Logs, ECR, Route 53 zone | small | — | about 3 |
+| **Total** | | **≈ 0.10** | **≈ 80** |
+
+**Working rule: deploy, verify, capture, destroy.** A capture session takes a few hours, so the expected
+AWS cost for the project is a few US dollars, within free-plan credits where they apply. The hosted zone
+(USD 0.50 a month) stays between sessions and is removed at the end (§6).
+
+## 3. Local development
+
+### First run
+
+```bash
+cp .env.example .env              # placeholders only; fill Stripe test keys when working on billing
+pnpm install
+docker compose up --build         # postgres → migrate → seed → api, worker, web, mailpit
+```
+
+| URL | What |
+|---|---|
+| http://localhost:3000 | Web app: the production build served by nginx, as on CloudFront |
+| http://localhost:5173 | Web app in development mode (`pnpm dev`, hot reload) |
+| http://localhost:3000/api/health/ready | API readiness through the web origin |
+| http://localhost:8025 | Mailpit: verification and invitation emails |
+
+### Demo data
+
+The seed creates two fictional organisations, **Acme Studio** and **Globex Digital**, with one owner, one
+admin and one member each, plus one user who belongs to both. Their email addresses use the reserved
+`.test` domain, and the shared local password comes from `SEED_DEMO_PASSWORD` in `.env`. Known totals for
+one seeded project are asserted by a test, so the dashboard numbers can be checked by hand.
+
+### Everyday commands
+
+```bash
+pnpm dev                    # Vite dev server with hot reload; API and worker keep running in Compose
+pnpm verify                 # everything CI runs: lint, typecheck, unit, integration, build, cdk synth tests
+pnpm test                   # unit tests
+pnpm test:integration       # integration tests against a real PostgreSQL (Testcontainers)
+pnpm test:e2e               # Playwright against the running Compose stack
+pnpm db:generate            # generate a migration from the Drizzle schema (then review the SQL)
+docker compose down -v      # reset everything, including the database and uploaded files
+```
+
+### Fresh-clone checklist (M1 checkpoint, P5-05)
+
+- [ ] Clone into an empty directory; `cp .env.example .env`; `pnpm install`.
+- [ ] `docker compose up --build` finishes with API and worker ready.
+- [ ] Sign in as the Acme Studio owner; the dashboard shows the expected totals for the asserted project.
+- [ ] Sign in as the Globex Digital owner; no Acme Studio data is visible anywhere.
+- [ ] `pnpm verify` is green.
+
+## 4. Billing locally (M2)
+
+```bash
+stripe login
+pnpm stripe:setup                                          # product and price in test mode; safe to rerun
+stripe listen --forward-to localhost:3000/api/billing/webhook
+# copy the printed signing secret into STRIPE_WEBHOOK_SECRET in .env and restart the api service
+```
+
+- Pay with Stripe's test card `4242 4242 4242 4242`, any future date, any CVC.
+- **Lifecycle check with a test clock ([P7-06](backlog.md#phase-7--billing-m2)):** create a test clock in the Stripe dashboard, subscribe a
+  customer attached to it, then advance the clock past the renewal date, switch to a failing test card and
+  advance again, then cancel. After each step, confirm the effective plan in the app (BIL-01) and the audit
+  log entry. Results are recorded here during [P7-06](backlog.md#phase-7--billing-m2).
+- **Replay:** `stripe events resend <event_id>` — the API acknowledges it and the worker logs a duplicate;
+  nothing changes (BIL-03).
+
+## 5. Failure drills and job inspection
+
+These are the manual versions of the automated tests, for demonstration and screenshots.
+
+| Drill | Steps | Expected |
+|---|---|---|
+| Worker crash during an import (IMP-05) | Upload the large sample file; while the import shows `running`, run `docker compose kill worker`; then `docker compose start worker` | The import finishes once; counts equal an uninterrupted run; no partial data was ever visible |
+| Concurrent imports (IMP-06) | Upload two overlapping files within a second | Both finish; the totals equal running them one after another |
+| Rate change (RATE-03, CALC-05, ALR-02) | Lower a rate for a person on a project above 90% | "Recalculating", then new totals; the 90% alert resolves |
+| Plan downgrade (BIL-06) | With 5 active projects on Pro, cancel in the billing portal | Everything readable; creating or reactivating a project is refused with an explanation |
+
+Job state (adjust to the pg-boss schema of the pinned version in [P6-08](backlog.md#phase-6--imports-background-jobs-alerts-m2)):
+
+```sql
+-- as app_owner, locally
+SELECT name, state, count(*) FROM pgboss.job GROUP BY name, state ORDER BY name, state;
+```
+
+## 6. AWS session (M3)
+
+### Once, at the start (P10-01)
+
+```bash
+aws sso login --profile poc
+pnpm --filter infra cdk bootstrap aws://<account-id>/eu-central-1 aws://<account-id>/us-east-1 --profile poc
+pnpm --filter infra cdk deploy DnsStack CertificateStack --profile poc
+# add the printed NS records for "budgets" at the frontward-solutions.com DNS provider;
+# this is the only change ever made to the parent domain
+```
+
+### Each session
+
+```bash
+aws sso login --profile poc
+pnpm --filter infra cdk deploy --all --profile poc     # server image (linux/amd64), web build to S3, CloudFront invalidation
+pnpm --filter infra run-task migrate --profile poc     # one-off ECS task as app_owner
+pnpm --filter infra run-task seed --profile poc        # demo data
+curl -fsS https://budgets.frontward-solutions.com/api/health/ready
+```
+
+Verify: sign in as each demo owner; run one import; check the dashboard; reload a deep link (a project
+page) and check that an unknown `/api/...` path still returns a JSON 404, not the app's `index.html`; point a Stripe **test** webhook
+endpoint at `https://budgets.frontward-solutions.com/api/billing/webhook` for the billing shots, and delete
+that endpoint afterwards. Then capture the shot list.
+
+End of session:
+
+```bash
+pnpm --filter infra cdk destroy EdgeStack AppStack DataStack NetworkStack --profile poc   # CloudFront takes a few minutes
+aws resourcegroupstaggingapi get-resources --tag-filters Key=Project,Values=project-budgets-poc \
+  --profile poc --query 'ResourceTagMappingList[].ResourceARN'
+# expected: only the hosted zone (DnsStack) and the certificate (CertificateStack)
+```
+
+RDS is created without deletion protection and destroyed without a final snapshot: the data is synthetic and
+the seed recreates it.
+
+### End of project (P10-04)
+
+1. Remove the NS records for `budgets` at the frontward-solutions.com DNS provider **first**. A delegation
+   that points to a deleted hosted zone is a known subdomain-takeover pattern.
+2. `pnpm --filter infra cdk destroy CertificateStack DnsStack --profile poc`.
+3. Run the leftover check again: nothing tagged `project-budgets-poc` remains.
+
+## 7. Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| Queries return no rows although data exists | No tenant context in this transaction (TEN-02 working as designed); the code path isn't using the request transaction |
+| `permission denied` on a table in the API | A migration added a table without grants for `app_runtime` |
+| Stripe signature check always fails | The body was parsed before verification; the webhook route must receive the raw body |
+| Testcontainers can't start PostgreSQL | Docker Desktop isn't running, or not enough memory is allocated to it |
+| Port 5432 already in use | A local PostgreSQL is running; stop it or change the published port in `docker-compose.override.yml` |
+| `cdk deploy` builds an image that won't start on Fargate | Image built for the wrong platform; the asset must target `linux/amd64` |
+| Reloading a deep link returns 403 or 404 from S3 | The CloudFront Function for the deep-link fallback isn't attached to the default behaviour |
+| API errors come back as the app's HTML with status 200 | The fallback was set up as a CloudFront custom error response, which also applies to `/api/*`; use the function (ADR-009) |
+| The UI doesn't change after a deploy | `index.html` was cached; it must be served with `Cache-Control: no-cache` (hashed assets are cached for a year) |
+| `/api/*` returns 502 or 504 through CloudFront | The VPC origin isn't deployed yet, or the ALB's security group doesn't allow CloudFront's service-managed group |
+| Sign-in works locally but not on AWS | Better Auth's base URL or trusted origin doesn't match `https://budgets.frontward-solutions.com` |
+| Emails don't arrive locally | Check Mailpit at :8025; the API must point at `mailpit:1025` |

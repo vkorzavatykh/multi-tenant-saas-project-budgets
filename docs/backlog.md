@@ -1,0 +1,254 @@
+# Implementation Backlog
+
+> The repository is developed locally and published only after the implementation (ADR-020), so the
+> backlog lives in this file instead of GitHub issues. Task IDs go into commit messages
+> (`P6-02: import job`), so every commit can be traced to a task and its acceptance criteria.
+
+Ordered tasks per phase, each with acceptance criteria (AC). Rule IDs refer to
+[domain.md](domain.md). Estimates are **focused working time** for one engineer, not calendar time.
+
+| Phase | Goal | Milestone | Estimate |
+|-------|------|-----------|----------|
+| 0 | Prerequisites | — | 0.5 day |
+| 1 | Architecture review and freeze | — | done 2026-10-09 |
+| 2 | Repository skeleton + spike | M1 | 2–3 days |
+| 3 | Identity and tenancy | M1 | 3–4 days |
+| 4 | Domain core | M1 | 2–3 days |
+| 5 | Web UI, seed, CI → **M1 checkpoint** | M1 | 2–3 days |
+| 6 | Imports, background jobs, alerts | M2 | 3–4 days |
+| 7 | Billing → **M2 checkpoint** | M2 | 2–3 days |
+| 8 | AI explanation | M3 | 2 days |
+| 9 | Performance investigation | M3 | 1.5–2 days |
+| 10 | AWS deployment | M3 | 2–3 days |
+| 11 | Documentation, packaging, publication → **M3 checkpoint** | M3 | 1.5–2 days |
+| | **Total** | | **≈ 22–30 days** |
+
+How many calendar weeks this takes depends on the hours available per week.
+
+---
+
+## Phase 0 — Prerequisites
+
+Details: [runbook.md](runbook.md) §1.
+
+**Now**
+
+- [x] **P0-01** Local tools: Node.js LTS (≥ 22.12, required by pg-boss), pnpm through Corepack, Docker
+  Desktop, Stripe CLI, pre-commit, gitleaks, actionlint.
+  AC: versions recorded in `.nvmrc` and `package.json#packageManager` (done in P2-01).
+  Installed 2026-10-09: Node.js 24.21.0 (Active LTS), Corepack 0.36.0, Docker 28.2.2 with Compose 2.37.1,
+  Stripe CLI 1.53.1, pre-commit 4.6.2, gitleaks 8.30.1, actionlint 1.7.12.
+- [x] **P0-02** gitleaks pre-commit hook installed in the local repository **before the next commit**. The
+  first commit (README, licence, ignore rules) holds no secrets.
+  AC: a test commit containing a fake key is blocked. Done 2026-10-09: a fake Stripe key was blocked
+  (`stripe-access-token`), and `gitleaks git` over the full history found no leaks.
+- [x] **P0-03** Stripe account in test mode; test keys only in the local `.env`.
+  AC: `stripe login` works; `.env` is ignored by Git. Done 2026-10-09: a test-mode API call through the
+  CLI succeeds; `git check-ignore` confirms `.env` is ignored and `.env.example` isn't.
+- [x] **P0-04** ADR-020 decided (2026-10-09): the repository stays local, with no remote, until
+  publication (P11-04). Backups of the working copy are the owner's responsibility.
+
+**Before Phase 8** (AI)
+
+- [ ] **P0-05** OpenAI: a dedicated project for this repository, its own API key, and a monthly budget
+  with alerts.
+  AC: the key is only in the local `.env`.
+
+**Before Phase 10** (AWS)
+
+- [ ] **P0-06** AWS account: the existing personal proof-of-concept account if its Free account plan is
+  still active, otherwise decide then. AWS Budget with alerts, credits excluded.
+- [ ] **P0-07** Access to the frontward-solutions.com DNS provider for the one-time NS records (ADR-021).
+
+## Phase 1 — Architecture review
+
+- [x] **P1-01** The owner reviews the [domain](domain.md), [architecture](architecture.md),
+  [decisions](decisions.md) and [security](security.md) documents. Domain questions answered on
+  2026-10-09 ([domain §10](domain.md#10-review-decisions-2026-10-09)).
+  AC: each ADR is `Accepted`, changed or explicitly deferred (ADR-015 model). Done 2026-10-09.
+- [x] **P1-02** Freeze: the change rule at the top of [decisions](decisions.md) applies from 2026-10-09.
+
+## Phase 2 — Repository skeleton + spike
+
+- [ ] **P2-01** Monorepo skeleton (ADR-017): `apps/web` (React + Vite), `apps/server` with
+  `main.api.ts` and `main.worker.ts`, `packages/db`, `packages/contracts`, `packages/config`. TypeScript strict, ESLint,
+  Prettier. All versions pinned.
+  AC: `pnpm verify` (lint, typecheck, unit tests) is green on the empty skeleton.
+- [ ] **P2-02** Docker Compose: `postgres` (an init script creates `app_owner` and `app_runtime`),
+  `migrate`, `api`, `worker`, `web` (nginx serving the built app, the `/api` proxy, the deep-link fallback
+  and security headers), `mailpit`.
+  AC: `docker compose up` starts everything; `/health/ready` is green for API and worker.
+- [x] **P2-03** Documentation under `docs/`: domain, architecture, decisions, security, runbook, backlog.
+  AC: every link works.
+- [ ] **P2-04** `CLAUDE.md` / `AGENTS.md` with the repository's working rules.
+- [ ] **P2-05** CI workflow: install, lint, typecheck, unit tests, integration tests (Testcontainers),
+  build. Actions pinned by SHA, `permissions: contents: read`.
+  AC: `pnpm verify` runs exactly the workflow's steps and is green; `actionlint` passes on the workflow.
+  The workflow first runs on GitHub at publication (ADR-020).
+- [ ] **P2-06** First migration: roles and grants, schemas, `organisations` and `memberships` with RLS.
+  Testcontainers test harness.
+  AC: one database integration test runs locally and in CI.
+- [ ] **P2-07** **Spike.** Prove or disprove each claim and record the commands and results in
+  `docs/spike.md`:
+  1. Drizzle + `node-postgres`: a request-scoped transaction with `set_config(..., true)`; a pooled
+     connection reused for another tenant carries no setting (TEN-04).
+  2. RLS with `FORCE ROW LEVEL SECURITY` as `app_runtime`: an unfiltered query returns only the current
+     tenant's rows; with no context, no rows (TEN-02).
+  3. pg-boss: a job enqueued through the Drizzle adapter disappears when the transaction rolls back; a
+     worker can set the tenant context inside the job's transaction, and job completion commits together
+     with the job's writes; per-organisation serialisation (queue policy or advisory lock, ADR-004).
+  4. Better Auth in NestJS with the pinned version and the community package: tables in the `auth`
+     schema, the session cookie through the Vite dev proxy and the nginx proxy, and what it already does
+     against CSRF.
+
+  AC: every claim proven by a test or a recorded command. A claim that turns out false produces a proposed
+  ADR change, not a silent workaround.
+- [ ] **P2-08** OpenAPI document from the API and a generated typed client in `packages/contracts`; the web
+  app calls `/api/health` through the proxy.
+  AC: changing an API DTO causes a type error in the web app.
+
+## Phase 3 — Identity and tenancy (M1)
+
+- [ ] **P3-01** Sign-up, sign-in, sign-out and email verification through Mailpit.
+  AC: end-to-end sign-up → verification → sign-in.
+- [ ] **P3-02** Organisations: create (the creator becomes owner), list mine, switch, settings (owner).
+  AC: ACC-01 tests for settings.
+- [ ] **P3-03** Tenant context: auth guard, membership check, request transaction, 404 for foreign
+  organisations.
+  AC: TEN-01, TEN-04.
+- [ ] **P3-04** RLS policies and grants for every tenant table; `FORCE ROW LEVEL SECURITY`; composite
+  foreign keys with `organisation_id`.
+  AC: TEN-02; a test asserts `app_runtime` owns nothing and lacks `BYPASSRLS` (ADR-007).
+- [ ] **P3-05** Memberships: list, change role, remove, leave.
+  AC: ACC-02, ACC-03, ACC-04.
+- [ ] **P3-06** Invitations: create, revoke, accept; email through Mailpit.
+  AC: INV-01 … INV-05.
+- [ ] **P3-07** Audit log: write helper used inside the change's transaction; insert-only grants; read
+  endpoint.
+  AC: AUD-01 … AUD-03.
+- [ ] **P3-08** Isolation suite: table-driven over every tenant endpoint, with organisation B's IDs used as
+  a member of A.
+  AC: TEN-03 green; a route-coverage test **fails when a new tenant endpoint isn't in the suite**.
+
+## Phase 4 — Domain core (M1)
+
+- [ ] **P4-01** Clients, projects (unique code, budget > 0, archive and reactivate) and people.
+  AC: ACC-01 per endpoint; CALC-03 validation.
+- [ ] **P4-02** Rates: default and project rates, effective dates, the resolution function.
+  AC: RATE-01, RATE-02, RATE-04, including property-based tests.
+- [ ] **P4-03** Valuation and totals: valuation as pure functions plus SQL; `project_totals`; recalculation
+  on rate change, synchronous for now.
+  AC: CALC-01, CALC-02, CALC-03, CALC-05, CALC-06, RATE-03 (synchronous).
+- [ ] **P4-04** Read models: dashboard (consumed %, burn rate, runway), project details, entries with
+  pagination.
+  AC: CALC-04.
+
+## Phase 5 — Web UI, seed, CI → M1 checkpoint
+
+- [ ] **P5-01** Web pages: identity, organisation switcher and creation, members, invitations.
+- [ ] **P5-02** Web pages: clients, projects, people and rates, dashboard, project page.
+- [ ] **P5-03** Seed: two fictional organisations; users for each role and one user in both organisations;
+  projects, rates including a rate change in the middle of a project, about 2,000 entries.
+  AC: known expected totals for one seeded project, asserted by a test.
+- [ ] **P5-04** Playwright: (1) a seeded owner signs in and the dashboard shows the expected consumption;
+  (2) an invitation is sent, read from Mailpit and accepted.
+- [ ] **P5-05** **M1 checkpoint.** From a fresh clone: `docker compose up` works and `pnpm verify` is
+  green. README status updated.
+  AC: the checklist in [runbook](runbook.md) §3 passes from a fresh clone in an empty directory.
+
+## Phase 6 — Imports, background jobs, alerts (M2)
+
+- [ ] **P6-01** Storage adapter (local volume) and the upload endpoint with limits.
+  AC: IMP-08, TEN-06.
+- [ ] **P6-02** `import.process`: streaming parse, validation codes, row errors, upsert by key, revisions,
+  revaluation and recalculation in one transaction under the organisation lock.
+  AC: IMP-01 … IMP-04, IMP-07, IMP-09.
+- [ ] **P6-03** Failure test: the worker process is killed in the middle of an import; after the retry the
+  result equals an uninterrupted run, with no partial data in between.
+  AC: IMP-05.
+- [ ] **P6-04** Concurrency test: two imports uploaded at the same time.
+  AC: IMP-06, CALC-06.
+- [ ] **P6-05** Rate change → `project.recalculate` job, replacing the synchronous path from P4-03;
+  "recalculating" state in the UI.
+  AC: RATE-03 (asynchronous), CALC-05.
+- [ ] **P6-06** Alerts: evaluation after every recalculation; raise, resolve, acknowledge; dashboard list.
+  AC: ALR-01 … ALR-04.
+- [ ] **P6-07** Web: imports page (upload, history, row errors), alerts, recalculating badge.
+- [ ] **P6-08** Dead letters: a job that always fails ends in the dead letter queue after its retries.
+  AC: visible through the runbook query ([runbook](runbook.md) §5).
+
+## Phase 7 — Billing (M2)
+
+- [ ] **P7-01** Stripe setup script: product and price in test mode, found by lookup key.
+  AC: running it twice creates nothing new.
+- [ ] **P7-02** Checkout and billing portal endpoints, owner only.
+  AC: BIL-07.
+- [ ] **P7-03** Webhook endpoint: raw body, signature check, store, enqueue.
+  AC: BIL-03, BIL-04.
+- [ ] **P7-04** `billing.stripe-event`: resolve the tenant through the `SECURITY DEFINER` function, fetch the
+  subscription from Stripe, upsert, audit.
+  AC: BIL-02 with recorded fixtures for a replay and for out-of-order delivery.
+- [ ] **P7-05** Entitlements: effective plan, limit check with a lock on create and reactivate, downgrade
+  behaviour, UI messages.
+  AC: BIL-01, BIL-05, BIL-06.
+- [ ] **P7-06** Manual check with the Stripe CLI and a test clock: subscribe → renewal → failed payment →
+  cancellation → downgrade.
+  AC: steps and results recorded in [runbook](runbook.md) §4; screenshots.
+- [ ] **P7-07** **M2 checkpoint.** All M2 rules green; README status updated.
+
+## Phase 8 — AI explanation (M3)
+
+- [ ] **P8-01** Model: an evaluation set of 10–15 synthetic projects, including prompt-injection
+  descriptions; compare two OpenAI models on quality and cost.
+  AC: ADR-015 updated with the chosen model and the numbers.
+- [ ] **P8-02** Facts builder (SQL under the tenant context), facts hash, 24-hour cache.
+  AC: AI-01; the cache part of AI-04.
+- [ ] **P8-03** Provider adapter, structured output, validator (schema and numbers).
+  AC: AI-02.
+- [ ] **P8-04** Plan check, atomic monthly count, timeout, "unavailable" state.
+  AC: AI-04, AI-05.
+- [ ] **P8-05** The evaluation set lives in the repository and runs on demand (it costs money). CI runs the
+  validator against recorded responses only.
+  AC: the AI-03 cases pass.
+- [ ] **P8-06** Web: explanation panel on the project page.
+
+## Phase 9 — Performance investigation (M3)
+
+- [ ] **P9-01** Large-seed generator using `COPY`: about 200 organisations, 5,000 projects and 5 million
+  time entries, reproducible from a fixed random seed.
+  AC: generation time and database size recorded.
+- [ ] **P9-02** Measure first: a k6 script for the dashboard and the project page on the large dataset;
+  p50 and p95 latency; `EXPLAIN (ANALYZE, BUFFERS)` for the slowest queries. **Don't stage a bug:**
+  investigate what is actually slow at this volume.
+- [ ] **P9-03** Write-up in `docs/investigations/001-<topic>.md`: symptom → hypotheses → measurements →
+  root cause → fix → before and after.
+  AC: the numbers can be reproduced with the documented commands.
+- [ ] **P9-04** The fix (an index, a query rewrite or a stored aggregate) with a regression check, for
+  example a test that asserts the query plan uses the intended index.
+
+## Phase 10 — AWS deployment (M3)
+
+- [ ] **P10-01** One-time setup: P0-06, P0-07, `cdk bootstrap` in `eu-central-1` and `us-east-1`, the
+  delegated hosted zone and the CloudFront certificate (ADR-021).
+- [ ] **P10-02** CDK stacks: certificate (`us-east-1`), network, data (RDS, S3 uploads, secrets),
+  application (ECS cluster, API and worker services, internal ALB), edge (S3 web bucket, CloudFront with
+  the VPC origin, deep-link function, response headers policy, web deployment), with snapshot and assertion
+  tests that run without AWS credentials.
+  AC: `cdk synth` and its tests are green in `pnpm verify`.
+- [ ] **P10-03** Capture session: deploy, run the migrate and seed tasks, verify ([runbook](runbook.md) §6),
+  point a Stripe test webhook at the AWS URL, capture screenshots,
+  destroy, check for leftovers.
+  AC: shots captured; after `cdk destroy` only the hosted zone remains.
+- [ ] **P10-04** End of project: remove the NS records at the parent domain, then the hosted zone.
+
+## Phase 11 — Documentation, packaging, publication (M3)
+
+- [ ] **P11-01** Final README: problem, demo workflow, architecture diagram, how to run it, the rules →
+  tests table, limitations, about the author, disclaimer.
+- [ ] **P11-02** Screenshots and a 2–3 minute video.
+- [ ] **P11-03** Pre-publication review: `gitleaks detect` over the **whole history**; check the history
+  for anything that shouldn't be public; dependency licences; every README link works.
+- [ ] **P11-04** Publish: create the public repository `vkorzavatykh/multi-tenant-saas-project-budgets`,
+  push the full history, turn on secret scanning, push protection and Dependabot, and add the `main`
+  ruleset with the CI checks required.
+  AC: the first CI run on GitHub is green.
