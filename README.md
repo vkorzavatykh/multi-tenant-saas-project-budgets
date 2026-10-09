@@ -22,8 +22,8 @@ production, and each of them is meant to be backed by a test:
 
 ## Planned Stack
 
-Next.js · NestJS · PostgreSQL · a durable job queue · Stripe (test mode) · Docker Compose · GitHub Actions ·
-AWS CDK
+React (Vite) · NestJS · PostgreSQL · a durable job queue · Stripe (test mode) · Docker Compose ·
+GitHub Actions · AWS CDK (S3 + CloudFront, ECS Fargate, RDS)
 
 ## About the Author
 
