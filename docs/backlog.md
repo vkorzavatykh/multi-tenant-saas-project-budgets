@@ -80,7 +80,7 @@ Details: [runbook.md](runbook.md) §1.
   AC: `docker compose up` starts everything; `/health/ready` is green for API and worker.
 - [x] **P2-03** Documentation under `docs/`: domain, architecture, decisions, security, runbook, backlog.
   AC: every link works.
-- [ ] **P2-04** `CLAUDE.md` / `AGENTS.md` with the repository's working rules.
+- [x] **P2-04** `CLAUDE.md` / `AGENTS.md` with the repository's working rules.
 - [ ] **P2-05** CI workflow: install, lint, typecheck, unit tests, integration tests (Testcontainers),
   build. Actions pinned by SHA, `permissions: contents: read`.
   AC: `pnpm verify` runs exactly the workflow's steps and is green; `actionlint` passes on the workflow.
