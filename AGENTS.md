@@ -51,7 +51,7 @@ Rules for anyone changing this repository, including AI coding agents.
 
 ```bash
 nvm use              # Node.js version from .nvmrc
-pnpm verify          # exactly what CI runs: lint, typecheck, unit and integration tests, build
+pnpm verify          # exactly what CI runs: the steps of .github/workflows/ci.yml, in order
 actionlint           # the CI workflow
 ```
 

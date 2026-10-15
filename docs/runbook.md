@@ -95,7 +95,9 @@ one seeded project are asserted by a test, so the dashboard numbers can be check
 ```bash
 nvm use                     # Node.js version from .nvmrc
 pnpm dev                    # Vite dev server with hot reload; API and worker keep running in Compose
-pnpm verify                 # everything CI runs: format check, lint, typecheck, unit and integration tests, build
+pnpm verify                 # exactly what CI runs: the steps of .github/workflows/ci.yml, in order (install
+                            # check, format, lint, typecheck, unit and integration tests, build)
+actionlint                  # checks the workflow file; CI itself first runs on GitHub at publication
 pnpm format                 # rewrite files with Prettier (pnpm format:check only reports)
 pnpm lint                   # ESLint in every package (pnpm typecheck and pnpm build likewise, through Turborepo)
 pnpm test                   # unit tests

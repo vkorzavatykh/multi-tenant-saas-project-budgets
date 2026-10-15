@@ -95,10 +95,12 @@ Details: [runbook.md](runbook.md) §1.
 - [x] **P2-03** Documentation under `docs/`: domain, architecture, decisions, security, runbook, backlog.
   AC: every link works.
 - [x] **P2-04** `CLAUDE.md` / `AGENTS.md` with the repository's working rules.
-- [ ] **P2-05** CI workflow: install, lint, typecheck, unit tests, integration tests (Testcontainers),
+- [x] **P2-05** CI workflow: install, lint, typecheck, unit tests, integration tests (Testcontainers),
   build. Actions pinned by SHA, `permissions: contents: read`.
   AC: `pnpm verify` runs exactly the workflow's steps and is green; `actionlint` passes on the workflow.
   The workflow first runs on GitHub at publication (ADR-020).
+  Done 2026-10-15: `scripts/verify.mjs` reads the job's steps from `.github/workflows/ci.yml` and runs them
+  in order, and it fails on a step it can't run locally, so the workflow is the only list of checks.
 - [ ] **P2-07** **Spike.** Prove or disprove each claim and record the commands and results in
   `docs/spike.md`:
   1. Drizzle + `node-postgres`: a request-scoped transaction with `set_config(..., true)`; a pooled
