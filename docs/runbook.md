@@ -14,7 +14,7 @@
 | Docker Desktop | recent | Docker Compose, Testcontainers |
 | Stripe CLI | recent | Local webhooks, test clocks, event replay |
 | pre-commit, gitleaks | recent | Secret scanning before every commit |
-| actionlint | recent | Checks the CI workflow while the repository is local (ADR-020) |
+| actionlint | recent | Checks the CI workflow before it is pushed |
 | k6 | recent | Load measurements ([M3](architecture.md#1-scope-and-milestones)) |
 | AWS CLI v2, AWS CDK CLI | recent; CDK version pinned in `infra/package.json` | Deployment (M3) |
 
@@ -99,7 +99,7 @@ pnpm dev                    # Vite dev server with hot reload, after building wh
                             # API and worker keep running in Compose
 pnpm verify                 # exactly what CI runs: the steps of .github/workflows/ci.yml, in order (install
                             # check, format, lint, typecheck, unit and integration tests, build)
-actionlint                  # checks the workflow file; CI itself first runs on GitHub at publication
+actionlint                  # checks the workflow file before it is pushed; CI runs on GitHub (ADR-022)
 pnpm format                 # rewrite files with Prettier (pnpm format:check only reports)
 pnpm lint                   # ESLint in every package (pnpm typecheck and pnpm build likewise, through Turborepo)
 pnpm test                   # unit tests

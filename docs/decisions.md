@@ -29,8 +29,9 @@
 | 017 | Monorepo with pnpm workspaces and Turborepo | Accepted |
 | 018 | Tests: Vitest, Testcontainers with real PostgreSQL, Playwright for a few journeys | Accepted |
 | 019 | Email: Mailpit locally; on AWS, seeded users and email written to logs | Accepted |
-| 020 | Until publication the repository is local only; checks run through `pnpm verify`; CI first runs on GitHub at publication | Accepted (owner) |
+| 020 | Until publication the repository is local only; checks run through `pnpm verify`; CI first runs on GitHub at publication | Superseded by ADR-022 |
 | 021 | HTTPS on `budgets.frontward-solutions.com`, a delegated subdomain; CloudFront certificate in `us-east-1` | Accepted |
+| 022 | A private GitHub repository during development, made public at publication; CI runs on every push | Accepted (owner) |
 
 ---
 
@@ -305,6 +306,8 @@
 
 ### ADR-020 — Local repository until publication
 
+> Superseded on 2026-10-15 by [ADR-022](#adr-022--private-github-repository-during-development).
+
 - **Context.** The repository will be public, but it is published only after the implementation is done.
   Until then, the checks that CI will run still have to run somewhere.
 - **Decision.** The repository stays local, with no remote, until publication. One command,
@@ -333,3 +336,22 @@
 - **Consequences.** CDK is bootstrapped in `us-east-1` as well, and the certificate stack uses cross-region
   references. The NS records are added once at the start and removed before the hosted zone is deleted, to
   avoid a dangling delegation ([runbook](runbook.md) §6).
+
+### ADR-022 — Private GitHub repository during development
+
+- **Context.** ADR-020 kept the repository on the workstation until publication. With Phase 2 done, the
+  owner wants a copy off the machine, and CI running on GitHub long before the repository is published.
+- **Decision.** From 2026-10-15 the repository is the private GitHub repository
+  `vkorzavatykh/multi-tenant-saas-project-budgets`. The workflow runs on every push to `main` and on pull
+  requests. `pnpm verify` still runs exactly the workflow's steps and must be green before every commit
+  that closes a task. At publication the repository is made public ([P11-04](backlog.md#phase-11--documentation-packaging-publication-m3)).
+- **Why.** An off-machine copy of the work, and CI on GitHub-hosted runners (Testcontainers on Linux
+  among them) checked continuously, so the first public run isn't the first run.
+- **Alternatives.** Keeping ADR-020 (nothing leaves the workstation before publication, no CI history);
+  a public repository now (unfinished work in public, and the pre-publication review skipped).
+- **Consequences.** GitHub's secret scanning needs a paid plan for private repositories, so the gitleaks
+  pre-commit hook stays the guard until publication, and gitleaks over the whole history stays part of the
+  pre-publication review ([P11-03](backlog.md#phase-11--documentation-packaging-publication-m3)). The repository's
+  history, including commit author emails, is visible on GitHub to anyone given access, and public after
+  publication. CI uses Actions minutes from the account's private-repository allowance. Pushing is
+  something the owner asks for; nothing is pushed automatically.

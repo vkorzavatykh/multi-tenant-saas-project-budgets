@@ -1,7 +1,7 @@
 # Implementation Backlog
 
-> The repository is developed locally and published only after the implementation (ADR-020), so the
-> backlog lives in this file instead of GitHub issues. Task IDs go into commit messages
+> The repository is private on GitHub during development and made public after the implementation
+> (ADR-022). The backlog lives in this file instead of GitHub issues, so it is public with the history. Task IDs go into commit messages
 > (`P6-02: import job`), so every commit can be traced to a task and its acceptance criteria.
 
 Ordered tasks per phase, each with acceptance criteria (AC). Rule IDs refer to
@@ -47,6 +47,8 @@ Details: [runbook.md](runbook.md) §1.
   CLI succeeds; `git check-ignore` confirms `.env` is ignored and `.env.example` isn't.
 - [x] **P0-04** ADR-020 decided (2026-10-09): the repository stays local, with no remote, until
   publication (P11-04). Backups of the working copy are the owner's responsibility.
+  Superseded on 2026-10-15 by ADR-022: a private GitHub repository during development, with CI on every
+  push.
 
 **Before Phase 8** (AI)
 
@@ -98,7 +100,7 @@ Details: [runbook.md](runbook.md) §1.
 - [x] **P2-05** CI workflow: install, lint, typecheck, unit tests, integration tests (Testcontainers),
   build. Actions pinned by SHA, `permissions: contents: read`.
   AC: `pnpm verify` runs exactly the workflow's steps and is green; `actionlint` passes on the workflow.
-  The workflow first runs on GitHub at publication (ADR-020).
+  The workflow runs on GitHub from the first push to the private repository (ADR-022).
   Done 2026-10-15: `scripts/verify.mjs` reads the job's steps from `.github/workflows/ci.yml` and runs them
   in order, and it fails on a step it can't run locally, so the workflow is the only list of checks.
 - [x] **P2-07** **Spike.** Prove or disprove each claim and record the commands and results in
@@ -275,7 +277,7 @@ Details: [runbook.md](runbook.md) §1.
 - [ ] **P11-02** Screenshots and a 2–3 minute video.
 - [ ] **P11-03** Pre-publication review: `gitleaks detect` over the **whole history**; check the history
   for anything that shouldn't be public; dependency licences; every README link works.
-- [ ] **P11-04** Publish: create the public repository `vkorzavatykh/multi-tenant-saas-project-budgets`,
-  push the full history, turn on secret scanning, push protection and Dependabot, and add the `main`
-  ruleset with the CI checks required.
-  AC: the first CI run on GitHub is green.
+- [ ] **P11-04** Publish: make the private repository `vkorzavatykh/multi-tenant-saas-project-budgets`
+  public (ADR-022), turn on secret scanning, push protection and Dependabot, and add the `main` ruleset
+  with the CI checks required.
+  AC: CI is green on `main` when the repository becomes public.

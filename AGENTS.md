@@ -18,7 +18,8 @@ Rules for anyone changing this repository, including AI coding agents.
 - This is a personal proof of concept whose **whole history will become public**. Never commit secrets,
   real email addresses, account IDs or `.env`; only `.env.example` with placeholders. The pre-commit hook
   runs gitleaks; never bypass it with `--no-verify`.
-- Until publication (ADR-020) the repository has **no remote**. Don't add one and don't push.
+- Until publication the repository is a **private** GitHub repository (ADR-022). Push only when the owner
+  asks, and never change its visibility: making it public is P11-04.
 - **Tenant isolation:** every tenant table gets `organisation_id`, an RLS policy with `USING` and
   `WITH CHECK`, forced RLS and grants for `app_runtime`, all in the same migration. Every new tenant endpoint
   is added to the isolation suite; the route-coverage test enforces it.
@@ -40,7 +41,7 @@ Rules for anyone changing this repository, including AI coding agents.
 
 ## Commits
 
-- Commit after each finished backlog task; local commits only.
+- Commit after each finished backlog task. Push only when the owner asks.
 - The subject starts with the task ID: `P2-01: monorepo skeleton`. A larger task may take a few commits,
   each with the same ID.
 - When a task's acceptance criteria are met, tick it in [docs/backlog.md](docs/backlog.md) in the same

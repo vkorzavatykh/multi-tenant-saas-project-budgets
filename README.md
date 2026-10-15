@@ -35,7 +35,7 @@ GitHub Actions · AWS CDK (S3 + CloudFront, ECS Fargate, RDS)
 |---|---|
 | [Domain](docs/domain.md) | Glossary, data model, roles, the rules catalogue (each rule has an ID and a test), CSV format, calculations, plans |
 | [Architecture](docs/architecture.md) | Milestones, system context, tenant context, background jobs, data, billing and AI flows, environments |
-| [Decisions](docs/decisions.md) | Architecture decision log (ADR-001 … ADR-021) |
+| [Decisions](docs/decisions.md) | Architecture decision log (ADR-001 … ADR-022) |
 | [Security](docs/security.md) | Assets, trust boundaries, identities, tenant isolation in depth, threats |
 | [Spike](docs/spike.md) | The architecture's riskiest claims, proven before the build, with the findings |
 | [Backlog](docs/backlog.md) | Phases and tasks with acceptance criteria; task IDs appear in commit messages |
