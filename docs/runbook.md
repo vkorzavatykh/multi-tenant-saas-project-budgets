@@ -72,7 +72,7 @@ AWS cost for the project is a few US dollars, within free-plan credits where the
 ```bash
 cp .env.example .env              # placeholders only; fill Stripe test keys when working on billing
 pnpm install
-docker compose up --build         # postgres → migrate → seed → api, worker, web, mailpit
+docker compose up --build         # postgres → migrate → api, worker → web; mailpit (the seed comes in P5-03)
 ```
 
 | URL | What |
@@ -80,6 +80,7 @@ docker compose up --build         # postgres → migrate → seed → api, worke
 | http://localhost:3000 | Web app: the production build served by nginx, as on CloudFront |
 | http://localhost:5173 | Web app in development mode (`pnpm dev`, hot reload) |
 | http://localhost:3000/api/health/ready | API readiness through the web origin |
+| http://localhost:3001/api/health/ready | API readiness, directly |
 | http://localhost:8025 | Mailpit: verification and invitation emails |
 
 ### Demo data
@@ -198,6 +199,8 @@ the seed recreates it.
 
 | Symptom | Likely cause |
 |---|---|
+| `migrate` fails with `password authentication failed` | The passwords in `.env` changed after the database volume was created; the init script runs only on an empty volume. `docker compose down -v` and start again |
+| `/api/health/ready` answers 503 `migrations pending` | The `migrate` service failed or hasn't run; check `docker compose logs migrate` |
 | Queries return no rows although data exists | No tenant context in this transaction (TEN-02 working as designed); the code path isn't using the request transaction |
 | `permission denied` on a table in the API | A migration added a table without grants for `app_runtime` |
 | Stripe signature check always fails | The body was parsed before verification; the webhook route must receive the raw body |

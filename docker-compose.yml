@@ -1,0 +1,114 @@
+# The local stack (docs/runbook.md §3). Settings come from .env: run `cp .env.example .env` first.
+
+# One server image for the API, the worker and the migrate task (ADR-002). The api service builds it;
+# the others use the same tag and never pull it.
+x-server: &server
+  image: project-budgets-server:local
+  pull_policy: never
+
+x-runtime-database-url: &runtime-database-url postgres://app_runtime:${APP_RUNTIME_PASSWORD:?set it in .env, see .env.example}@postgres:5432/project_budgets
+
+name: project-budgets
+
+services:
+  postgres:
+    image: postgres:18.6-trixie
+    environment:
+      POSTGRES_DB: project_budgets
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env, see .env.example}
+      # Read by the init script that creates app_owner and app_runtime.
+      APP_OWNER_PASSWORD: ${APP_OWNER_PASSWORD:?set it in .env, see .env.example}
+      APP_RUNTIME_PASSWORD: ${APP_RUNTIME_PASSWORD:?set it in .env, see .env.example}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./packages/db/docker/initdb:/docker-entrypoint-initdb.d:ro
+    ports:
+      - '5432:5432'
+    healthcheck:
+      # Over TCP: while the init script runs, the server listens on its socket only.
+      test:
+        - CMD
+        - pg_isready
+        - --host=127.0.0.1
+        - --username=postgres
+        - --dbname=project_budgets
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    <<: *server
+    command: ['node', '--enable-source-maps', 'dist/main.migrate.js']
+    environment:
+      MIGRATION_DATABASE_URL: postgres://app_owner:${APP_OWNER_PASSWORD:?set it in .env, see .env.example}@postgres:5432/project_budgets
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *server
+    build:
+      context: .
+      target: server
+    command: ['node', '--enable-source-maps', 'dist/main.api.js']
+    environment:
+      DATABASE_URL: *runtime-database-url
+      PORT: '3001'
+    ports:
+      - '3001:3001'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --eval
+        - "fetch('http://127.0.0.1:3001/api/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *server
+    command: ['node', '--enable-source-maps', 'dist/main.worker.js']
+    environment:
+      DATABASE_URL: *runtime-database-url
+      HEALTH_PORT: '3002'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - --eval
+        - "fetch('http://127.0.0.1:3002/health/ready').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build:
+      context: .
+      target: web
+    image: project-budgets-web:local
+    ports:
+      - '3000:8080'
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '--quiet', '--spider', 'http://127.0.0.1:8080/']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  mailpit:
+    image: axllent/mailpit:v1.31.4
+    ports:
+      - '8025:8025'
+
+volumes:
+  postgres-data:

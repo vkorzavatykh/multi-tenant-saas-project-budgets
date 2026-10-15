@@ -4,11 +4,15 @@ import { NestFactory } from '@nestjs/core';
 import { WorkerModule } from './worker.module.js';
 
 /**
- * Builds the job worker. Its only HTTP routes are the health endpoints, served on an internal port
- * that the edge never forwards to.
+ * Applies the worker's HTTP setup. Its only routes are the health endpoints, served without a prefix
+ * on an internal port that the edge never forwards to.
  */
-export async function createWorker(options?: NestApplicationOptions): Promise<INestApplication> {
-  const app = await NestFactory.create(WorkerModule, options);
+export function configureWorker(app: INestApplication): INestApplication {
   app.enableShutdownHooks();
   return app;
+}
+
+/** Builds the job worker. */
+export async function createWorker(options?: NestApplicationOptions): Promise<INestApplication> {
+  return configureWorker(await NestFactory.create(WorkerModule, options));
 }

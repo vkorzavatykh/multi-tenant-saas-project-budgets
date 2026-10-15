@@ -1,7 +1,26 @@
 import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { latestBundledMigration } from '@project-budgets/db';
+import type { Pool } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createApi } from './api.js';
-import { createWorker } from './worker.js';
+import { configureApi } from './api.js';
+import { ApiModule } from './api.module.js';
+import { DATABASE_POOL } from './modules/database/database.module.js';
+import { configureWorker } from './worker.js';
+import { WorkerModule } from './worker.module.js';
+
+function fakePool(query: () => Promise<{ rows: unknown[] }>): Pool {
+  return { query, end: () => Promise.resolve() } as unknown as Pool;
+}
+
+const newest = latestBundledMigration();
+const migrated = fakePool(() =>
+  Promise.resolve({ rows: [{ hash: newest.hash, created_at: String(newest.folderMillis) }] }),
+);
+const behind = fakePool(() =>
+  Promise.resolve({ rows: [{ hash: 'older', created_at: String(newest.folderMillis - 1) }] }),
+);
+const unreachable = fakePool(() => Promise.reject(new Error('connect ECONNREFUSED')));
 
 describe('health endpoints', () => {
   let app: INestApplication | undefined;
@@ -11,23 +30,63 @@ describe('health endpoints', () => {
     app = undefined;
   });
 
-  async function get(created: INestApplication, path: string): Promise<Response> {
-    app = created;
+  async function start(
+    module: typeof ApiModule | typeof WorkerModule,
+    pool: Pool,
+    configure: (app: INestApplication) => INestApplication,
+  ): Promise<string> {
+    const moduleRef = await Test.createTestingModule({ imports: [module] })
+      .overrideProvider(DATABASE_POOL)
+      .useValue(pool)
+      .compile();
+    app = configure(moduleRef.createNestApplication({ logger: false }));
     await app.listen(0, '127.0.0.1');
-    return fetch(`${await app.getUrl()}${path}`);
+    return app.getUrl();
   }
 
-  it('the API serves liveness under /api', async () => {
-    const response = await get(await createApi({ logger: false }), '/api/health/live');
+  async function get(url: string): Promise<{ status: number; body: unknown }> {
+    const response = await fetch(url);
+    return { status: response.status, body: await response.json() };
+  }
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: 'ok' });
+  describe('API, under /api', () => {
+    it('is live', async () => {
+      const url = await start(ApiModule, unreachable, configureApi);
+
+      expect(await get(`${url}/api/health/live`)).toEqual({ status: 200, body: { status: 'ok' } });
+    });
+
+    it('is ready when the newest bundled migration is applied', async () => {
+      const url = await start(ApiModule, migrated, configureApi);
+
+      expect(await get(`${url}/api/health/ready`)).toEqual({ status: 200, body: { status: 'ok' } });
+    });
+
+    it('is not ready while migrations are pending', async () => {
+      const url = await start(ApiModule, behind, configureApi);
+
+      expect(await get(`${url}/api/health/ready`)).toEqual({
+        status: 503,
+        body: { status: 'unavailable', reason: 'migrations pending' },
+      });
+    });
+
+    it('is not ready when the database is unreachable', async () => {
+      const url = await start(ApiModule, unreachable, configureApi);
+
+      expect(await get(`${url}/api/health/ready`)).toEqual({
+        status: 503,
+        body: { status: 'unavailable', reason: 'database unreachable' },
+      });
+    });
   });
 
-  it('the worker serves liveness without the /api prefix', async () => {
-    const response = await get(await createWorker({ logger: false }), '/health/live');
+  describe('worker, without a prefix', () => {
+    it('is live and ready', async () => {
+      const url = await start(WorkerModule, migrated, configureWorker);
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: 'ok' });
+      expect(await get(`${url}/health/live`)).toEqual({ status: 200, body: { status: 'ok' } });
+      expect(await get(`${url}/health/ready`)).toEqual({ status: 200, body: { status: 'ok' } });
+    });
   });
 });

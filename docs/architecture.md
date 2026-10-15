@@ -70,10 +70,11 @@ flowchart LR
 
 ```text
 apps/
-  web/                 React single-page app (Vite); nginx.conf for the local edge
+  web/                 React single-page app (Vite); nginx/ holds the local edge configuration
   server/              NestJS
     src/main.api.ts      entry point: HTTP API
     src/main.worker.ts   entry point: job worker (no HTTP except health)
+    src/main.migrate.ts  entry point: one-off migrate task (as app_owner)
     src/modules/         auth, tenancy, organisations, catalog, rates, imports,
                          valuation, alerts, billing, ai, audit, health
 packages/
@@ -82,6 +83,7 @@ packages/
   config/              shared TypeScript and lint configuration
 infra/                 AWS CDK app (M3)
 docs/                  domain, architecture, decisions, security, runbook, investigations
+Dockerfile             the server image (API, worker, migrate) and the web image (nginx)
 docker-compose.yml
 ```
 

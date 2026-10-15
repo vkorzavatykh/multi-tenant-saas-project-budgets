@@ -84,11 +84,14 @@ Details: [runbook.md](runbook.md) §1.
   Done 2026-10-15: `pnpm test:integration` runs the TEN-02 catalogue test as `app_runtime`; it covers every
   table with an `organisation_id` column, so later tables are checked without changing it. CI runs it from
   P2-05.
-- [ ] **P2-02** Docker Compose: `postgres` (the init script from P2-06 creates `app_owner` and
+- [x] **P2-02** Docker Compose: `postgres` (the init script from P2-06 creates `app_owner` and
   `app_runtime`), `migrate`, `api`, `worker`, `web` (nginx serving the built app, the `/api` proxy, the
   deep-link fallback and security headers), `mailpit`.
   AC: `docker compose up` starts everything; readiness is green for the API (`/api/health/ready`, behind the
   `/api` prefix like every API route) and the worker (`/health/ready` on its internal port).
+  Done 2026-10-15: one `Dockerfile` builds the server image (API, worker and the migrate task; non-root)
+  and the web image (nginx, non-root). Readiness means the database is reachable and the newest bundled
+  migration is applied; migration 0001 lets `app_runtime` read Drizzle's migration journal for that.
 - [x] **P2-03** Documentation under `docs/`: domain, architecture, decisions, security, runbook, backlog.
   AC: every link works.
 - [x] **P2-04** `CLAUDE.md` / `AGENTS.md` with the repository's working rules.

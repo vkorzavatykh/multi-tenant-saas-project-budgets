@@ -5,9 +5,11 @@
 
 ## Status
 
-The design is agreed and the architecture is frozen ([decisions](docs/decisions.md)). Implementation is
-starting with the repository skeleton; nothing runs yet. This README will describe the system as it gets
-built.
+The design is agreed and the architecture is frozen ([decisions](docs/decisions.md)). Implementation has
+started: the repository skeleton, the first database migration and the local stack are in place.
+`docker compose up --build` starts PostgreSQL, the API, the worker, the web app behind nginx and Mailpit
+([runbook](docs/runbook.md) §3); there are no product features yet. This README will describe the system
+as it gets built.
 
 ## Overview
 

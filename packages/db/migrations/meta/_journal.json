@@ -8,6 +8,13 @@
       "when": 1791561667370,
       "tag": "0000_tenancy",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792076318014,
+      "tag": "0001_migration_journal_access",
+      "breakpoints": true
     }
   ]
 }
