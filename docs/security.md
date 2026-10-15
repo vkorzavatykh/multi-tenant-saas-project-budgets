@@ -116,7 +116,11 @@ Layer 3, the tests (the isolation suite, TEN-03):
   `Referrer-Policy`. CloudFront sets them through a response headers policy, and nginx sets the same headers
   locally. Checkout and the billing portal are Stripe-hosted redirects, so no third-party script is allowed.
 - **CSRF:** cookies are `SameSite=Lax`, state-changing requests require a JSON or multipart body and pass
-  an `Origin` check. The spike confirms what Better Auth already covers ([P2-07](backlog.md#phase-2--repository-skeleton--spike)).
+  an `Origin` check. Better Auth does this for its own routes (`/api/auth/*`): with a cookie the origin
+  must be trusted, sign-in and sign-up check any `Origin` they receive, and cross-site navigation logins
+  are refused. Its checks are switched on explicitly, because Better Auth skips them by default under
+  `NODE_ENV=test`. The API's other routes get their own `Origin` check (P3-03); details in the
+  [spike](spike.md) §4.
 - **IDs** are UUIDs, but nothing relies on them being hard to guess; authorisation is always checked.
 
 ## 6. Stripe webhooks

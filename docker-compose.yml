@@ -55,6 +55,10 @@ services:
     environment:
       DATABASE_URL: *runtime-database-url
       PORT: '3001'
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set it in .env, see .env.example}
+      # The origin the browser uses: nginx. The Vite dev server (pnpm dev) is trusted as well.
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_TRUSTED_ORIGINS: http://localhost:5173
     ports:
       - '3001:3001'
     depends_on:

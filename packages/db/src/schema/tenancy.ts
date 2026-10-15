@@ -9,6 +9,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { users } from './auth.js';
 import { app, appRuntime } from './schemas.js';
 import { currentOrganisationId, currentUserId } from './tenant-context.js';
 
@@ -51,7 +52,6 @@ export const organisations = app.table(
 /**
  * A user's access to one organisation (docs/security.md §4). Before a tenant is chosen, a user sees
  * their own memberships; inside a tenant, its members. Writes are allowed only inside the tenant.
- * `user_id` gets its foreign key once Better Auth's tables exist in the auth schema.
  */
 export const memberships = app.table(
   'memberships',
@@ -59,7 +59,9 @@ export const memberships = app.table(
     organisationId: uuid('organisation_id')
       .notNull()
       .references(() => organisations.id),
-    userId: uuid('user_id').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
     role: membershipRole().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },

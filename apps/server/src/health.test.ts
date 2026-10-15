@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { latestBundledMigration } from '@project-budgets/db';
@@ -5,6 +6,7 @@ import type { Pool } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
 import { configureApi } from './api.js';
 import { ApiModule } from './api.module.js';
+import { AUTH_SETTINGS, type AuthSettings } from './modules/auth/auth-settings.js';
 import { DATABASE_POOL } from './modules/database/database.module.js';
 import { configureWorker } from './worker.js';
 import { WorkerModule } from './worker.module.js';
@@ -22,6 +24,12 @@ const behind = fakePool(() =>
 );
 const unreachable = fakePool(() => Promise.reject(new Error('connect ECONNREFUSED')));
 
+const authSettings: AuthSettings = {
+  secret: randomBytes(32).toString('hex'),
+  baseURL: 'http://localhost:3000',
+  trustedOrigins: [],
+};
+
 describe('health endpoints', () => {
   let app: INestApplication | undefined;
 
@@ -38,8 +46,10 @@ describe('health endpoints', () => {
     const moduleRef = await Test.createTestingModule({ imports: [module] })
       .overrideProvider(DATABASE_POOL)
       .useValue(pool)
+      .overrideProvider(AUTH_SETTINGS)
+      .useValue(authSettings)
       .compile();
-    app = configure(moduleRef.createNestApplication({ logger: false }));
+    app = configure(moduleRef.createNestApplication({ logger: false, bodyParser: false }));
     await app.listen(0, '127.0.0.1');
     return app.getUrl();
   }

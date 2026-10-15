@@ -13,7 +13,10 @@ export function configureApi(app: INestApplication): INestApplication {
   return app;
 }
 
-/** Builds the HTTP API. */
+/**
+ * Builds the HTTP API. Nest's body parser is off because Better Auth reads the raw request; the auth
+ * module adds JSON and form parsing back for every other route.
+ */
 export async function createApi(options?: NestApplicationOptions): Promise<INestApplication> {
-  return configureApi(await NestFactory.create(ApiModule, options));
+  return configureApi(await NestFactory.create(ApiModule, { ...options, bodyParser: false }));
 }

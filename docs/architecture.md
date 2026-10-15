@@ -150,13 +150,15 @@ How a job runs:
 
 1. The worker opens a transaction and sets `app.organisation_id` from the payload (TEN-05). Records are
    loaded through RLS, so an ID from another organisation simply isn't found.
-2. It does the work and writes the result in the same transaction. Where possible, job completion is part
-   of that transaction too (pg-boss transactional workers; confirmed in the spike, [P2-07](backlog.md#phase-2--repository-skeleton--spike)).
+2. It does the work, writes the result and completes the job in the same transaction, passing the
+   transaction to `boss.complete` through pg-boss's Drizzle adapter. Either the writes and the completion
+   both commit or neither does ([spike](spike.md) §3).
 3. Handlers are idempotent: a retry after a crash gives the same result (IMP-05).
 
 The "one at a time per organisation" rule is enforced inside the transaction with a PostgreSQL advisory
-lock on the organisation, so it holds even if the queue configuration changes. The spike checks whether a
-pg-boss queue policy can do the same without the lock.
+lock on the organisation, so it holds even if the queue configuration changes. A pg-boss queue policy
+can't replace it: a policy applies to one queue, and imports and recalculations are two ([spike](spike.md)
+§3).
 
 `billing.stripe-event` starts without a tenant. The handler resolves the organisation through one narrow
 `SECURITY DEFINER` function (Stripe customer ID → organisation ID) and then continues under that tenant's
@@ -188,7 +190,7 @@ visible, or none of it is (IMP-05, CALC-05).
 - **PostgreSQL 17 or newer**, the same major version locally and on RDS.
 - **Schemas:** `app` (domain tables), `auth` (auth library tables), `pgboss` (queue). pg-boss's tables are
   installed by `app_owner` through a migration, and pg-boss runs with its own migrations turned off, so the
-  runtime changes no schema (to be confirmed by the spike, [P2-07](backlog.md#phase-2--repository-skeleton--spike)).
+  runtime changes no schema ([spike](spike.md) §3).
 - **Roles** (ADR-007):
 
   | Role | Used by | Can |

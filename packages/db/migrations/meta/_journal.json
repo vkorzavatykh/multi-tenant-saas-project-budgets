@@ -15,6 +15,13 @@
       "when": 1792076318014,
       "tag": "0001_migration_journal_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792078040523,
+      "tag": "0002_auth",
+      "breakpoints": true
     }
   ]
 }

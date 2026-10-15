@@ -18,6 +18,10 @@ export default defineConfig({
         test: {
           name: 'integration',
           include: ['src/**/*.integration.test.ts'],
+          // Starts PostgreSQL in Docker (Testcontainers) and applies the migrations once per run.
+          globalSetup: ['src/testing/global-setup.ts'],
+          hookTimeout: 120_000,
+          testTimeout: 30_000,
         },
       },
     ],

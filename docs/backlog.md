@@ -101,7 +101,7 @@ Details: [runbook.md](runbook.md) §1.
   The workflow first runs on GitHub at publication (ADR-020).
   Done 2026-10-15: `scripts/verify.mjs` reads the job's steps from `.github/workflows/ci.yml` and runs them
   in order, and it fails on a step it can't run locally, so the workflow is the only list of checks.
-- [ ] **P2-07** **Spike.** Prove or disprove each claim and record the commands and results in
+- [x] **P2-07** **Spike.** Prove or disprove each claim and record the commands and results in
   `docs/spike.md`:
   1. Drizzle + `node-postgres`: a request-scoped transaction with `set_config(..., true)`; a pooled
      connection reused for another tenant carries no setting (TEN-04).
@@ -120,6 +120,10 @@ Details: [runbook.md](runbook.md) §1.
 
   AC: every claim proven by a test or a recorded command. A claim that turns out false produces a proposed
   ADR change, not a silent workaround.
+  Done 2026-10-15: all four proven, no ADR change ([spike](spike.md)). Findings: jobs complete through the
+  handler's own Drizzle transaction, not pg-boss's transactional workers; a queue policy works per queue
+  only, so the organisation lock stays; Better Auth's origin and CSRF checks are switched on explicitly.
+  Better Auth is mounted at `/api/auth`, and its tables are in `auth` (migration 0002).
 - [ ] **P2-08** OpenAPI document from the API and a generated typed client in `packages/contracts`; the web
   app calls `/api/health` through the proxy.
   AC: changing an API DTO causes a type error in the web app.
@@ -178,7 +182,9 @@ Details: [runbook.md](runbook.md) §1.
 - [ ] **P6-01** Storage adapter (local volume) and the upload endpoint with limits.
   AC: IMP-08, TEN-06.
 - [ ] **P6-02** `import.process`: streaming parse, validation codes, row errors, upsert by key, revisions,
-  revaluation and recalculation in one transaction under the organisation lock.
+  revaluation and recalculation in one transaction under the organisation lock. The first queue, so it
+  brings the pg-boss migration ([spike](spike.md) §3); decide whether `key_strict_fifo` keeps upload order,
+  given that a failed job holds back that organisation's later jobs.
   AC: IMP-01 … IMP-04, IMP-07, IMP-09.
 - [ ] **P6-03** Failure test: the worker process is killed in the middle of an import; after the retry the
   result equals an uninterrupted run, with no partial data in between.

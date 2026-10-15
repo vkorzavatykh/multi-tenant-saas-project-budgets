@@ -213,5 +213,6 @@ the seed recreates it.
 | API errors come back as the app's HTML with status 200 | The fallback was set up as a CloudFront custom error response, which also applies to `/api/*`; use the function (ADR-009) |
 | The UI doesn't change after a deploy | `index.html` was cached; it must be served with `Cache-Control: no-cache` (hashed assets are cached for a year) |
 | `/api/*` returns 502 or 504 through CloudFront | The VPC origin isn't deployed yet, or the ALB's security group doesn't allow CloudFront's service-managed group |
+| Sign-in or sign-up answers 403 `INVALID_ORIGIN` locally | The page's origin is neither `BETTER_AUTH_URL` (http://localhost:3000) nor in `BETTER_AUTH_TRUSTED_ORIGINS` (http://localhost:5173 for `pnpm dev`) |
 | Sign-in works locally but not on AWS | Better Auth's base URL or trusted origin doesn't match `https://budgets.frontward-solutions.com` |
 | Emails don't arrive locally | Check Mailpit at :8025; the API must point at `mailpit:1025` |
