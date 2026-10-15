@@ -10,8 +10,10 @@ minimumReleaseAge: 1440
 
 # No dependency runs install scripts. These ones don't need theirs: esbuild gets its binary from an
 # optional platform package; ssh2 and cpu-features are native extras for Docker over SSH, which
-# Testcontainers doesn't use here; protobufjs only prints a version check.
+# Testcontainers doesn't use here; protobufjs only prints a version check; @scarf/scarf (through
+# swagger-ui-dist) only sends install analytics.
 allowBuilds:
+  '@scarf/scarf': false
   cpu-features: false
   esbuild: false
   protobufjs: false

@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import type { INestApplication, NestApplicationOptions } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { ApiModule } from './api.module.js';
+import { publishOpenApiDocument } from './openapi.js';
 
 /**
  * Applies the API's HTTP setup. Every route is under /api, because the edge (Vite, nginx, CloudFront)
@@ -10,6 +11,7 @@ import { ApiModule } from './api.module.js';
 export function configureApi(app: INestApplication): INestApplication {
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();
+  publishOpenApiDocument(app);
   return app;
 }
 

@@ -81,6 +81,7 @@ docker compose up --build         # postgres → migrate → api, worker → web
 | http://localhost:5173 | Web app in development mode (`pnpm dev`, hot reload) |
 | http://localhost:3000/api/health/ready | API readiness through the web origin |
 | http://localhost:3001/api/health/ready | API readiness, directly |
+| http://localhost:3000/api/openapi.json | The API's OpenAPI document |
 | http://localhost:8025 | Mailpit: verification and invitation emails |
 
 ### Demo data
@@ -94,7 +95,8 @@ one seeded project are asserted by a test, so the dashboard numbers can be check
 
 ```bash
 nvm use                     # Node.js version from .nvmrc
-pnpm dev                    # Vite dev server with hot reload; API and worker keep running in Compose
+pnpm dev                    # Vite dev server with hot reload, after building what the web app imports;
+                            # API and worker keep running in Compose
 pnpm verify                 # exactly what CI runs: the steps of .github/workflows/ci.yml, in order (install
                             # check, format, lint, typecheck, unit and integration tests, build)
 actionlint                  # checks the workflow file; CI itself first runs on GitHub at publication
@@ -103,6 +105,8 @@ pnpm lint                   # ESLint in every package (pnpm typecheck and pnpm b
 pnpm test                   # unit tests
 pnpm test:integration       # integration tests against a real PostgreSQL (Testcontainers; Docker must run)
 pnpm test:e2e               # Playwright against the running Compose stack
+pnpm generate               # the API's OpenAPI document and the typed client in packages/contracts (not
+                            # committed; build, lint, typecheck and tests regenerate them first)
 pnpm db:generate            # generate a migration from the Drizzle schema; then review the SQL and add
                             # by hand what drizzle-kit can't express (FORCE ROW LEVEL SECURITY, grants)
 docker compose down -v      # reset everything, including the database and uploaded files

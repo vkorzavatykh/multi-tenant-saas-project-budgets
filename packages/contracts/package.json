@@ -13,6 +13,7 @@
     "dist"
   ],
   "scripts": {
+    "generate": "node ../../apps/server/dist/main.openapi.js openapi.json && openapi-typescript openapi.json --output src/generated/schema.ts",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -20,8 +21,13 @@
   },
   "devDependencies": {
     "@project-budgets/config": "workspace:*",
+    "@project-budgets/server": "workspace:*",
     "eslint": "10.12.0",
+    "openapi-typescript": "7.13.0",
     "typescript": "6.0.3",
     "vitest": "5.0.3"
+  },
+  "dependencies": {
+    "openapi-fetch": "0.17.0"
   }
 }

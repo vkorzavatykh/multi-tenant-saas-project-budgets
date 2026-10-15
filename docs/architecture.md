@@ -258,7 +258,9 @@ The provider is OpenAI; the model is chosen at the start of M3 from the evaluati
   is first-party and there's no CORS (ADR-009). In development, the Vite dev server does the forwarding.
 - Deep links work through a fallback to `index.html` for paths that aren't files. The fallback applies to
   the web app only, never to `/api/*`, so API errors stay JSON.
-- A typed client generated from the API's OpenAPI document keeps web and API in step.
+- A typed client generated from the API's OpenAPI document keeps web and API in step. The API serves the
+  document at `/api/openapi.json`; the build regenerates it and the client (`packages/contracts`) before
+  the web app is type-checked, so a changed API contract fails the web app's typecheck.
 
 | Page | Purpose |
 |---|---|

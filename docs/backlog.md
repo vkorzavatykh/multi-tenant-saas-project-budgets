@@ -124,9 +124,13 @@ Details: [runbook.md](runbook.md) §1.
   handler's own Drizzle transaction, not pg-boss's transactional workers; a queue policy works per queue
   only, so the organisation lock stays; Better Auth's origin and CSRF checks are switched on explicitly.
   Better Auth is mounted at `/api/auth`, and its tables are in `auth` (migration 0002).
-- [ ] **P2-08** OpenAPI document from the API and a generated typed client in `packages/contracts`; the web
+- [x] **P2-08** OpenAPI document from the API and a generated typed client in `packages/contracts`; the web
   app calls `/api/health` through the proxy.
   AC: changing an API DTO causes a type error in the web app.
+  Done 2026-10-15: the API serves `/api/openapi.json` (@nestjs/swagger, no UI); `turbo run generate` writes
+  the document and the openapi-typescript types, and openapi-fetch is the client. Renaming `status` in the
+  health DTO made `pnpm typecheck` fail in the web app: `Property 'status' does not exist on type
+  '{ state: "ok"; }'`.
 
 ## Phase 3 — Identity and tenancy (M1)
 
