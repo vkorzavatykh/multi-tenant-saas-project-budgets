@@ -98,9 +98,10 @@ pnpm verify                 # everything CI runs: format check, lint, typecheck,
 pnpm format                 # rewrite files with Prettier (pnpm format:check only reports)
 pnpm lint                   # ESLint in every package (pnpm typecheck and pnpm build likewise, through Turborepo)
 pnpm test                   # unit tests
-pnpm test:integration       # integration tests against a real PostgreSQL (Testcontainers)
+pnpm test:integration       # integration tests against a real PostgreSQL (Testcontainers; Docker must run)
 pnpm test:e2e               # Playwright against the running Compose stack
-pnpm db:generate            # generate a migration from the Drizzle schema (then review the SQL)
+pnpm db:generate            # generate a migration from the Drizzle schema; then review the SQL and add
+                            # by hand what drizzle-kit can't express (FORCE ROW LEVEL SECURITY, grants)
 docker compose down -v      # reset everything, including the database and uploaded files
 ```
 

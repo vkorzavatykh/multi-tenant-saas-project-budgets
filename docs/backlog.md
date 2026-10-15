@@ -76,11 +76,14 @@ Details: [runbook.md](runbook.md) §1.
   AC: `pnpm verify` (lint, typecheck, unit tests) is green on the empty skeleton.
   Done 2026-10-09: Node.js 24.21.0, pnpm 12.10.1. TypeScript is 6.0.3, not 7: typescript-eslint supports
   TypeScript below 6.1. NestJS 12 is ESM-only, so every package is ESM. pg-boss 12.37.1 is pinned (ADR-004).
-- [ ] **P2-06** First migration: schemas, grants, `organisations` and `memberships` with RLS. The roles
+- [x] **P2-06** First migration: schemas, grants, `organisations` and `memberships` with RLS. The roles
   come from the PostgreSQL init script (`app_owner` can't create roles), which the Testcontainers harness
   and, from P2-02, Docker Compose both use. Testcontainers test harness. Done before P2-02 (owner's decision,
   2026-10-09), so Compose starts with a real migration.
   AC: one database integration test runs locally and in CI.
+  Done 2026-10-15: `pnpm test:integration` runs the TEN-02 catalogue test as `app_runtime`; it covers every
+  table with an `organisation_id` column, so later tables are checked without changing it. CI runs it from
+  P2-05.
 - [ ] **P2-02** Docker Compose: `postgres` (the init script from P2-06 creates `app_owner` and
   `app_runtime`), `migrate`, `api`, `worker`, `web` (nginx serving the built app, the `/api` proxy, the
   deep-link fallback and security headers), `mailpit`.
@@ -102,6 +105,10 @@ Details: [runbook.md](runbook.md) §1.
   3. pg-boss: a job enqueued through the Drizzle adapter disappears when the transaction rolls back; a
      worker can set the tenant context inside the job's transaction, and job completion commits together
      with the job's writes; per-organisation serialisation (queue policy or advisory lock, ADR-004).
+     pg-boss's tables are installed by `app_owner` through a migration made from its construction plan
+     (`getConstructionPlans`), and pg-boss runs as `app_runtime` with `migrate: false`,
+     `createSchema: false`, `reindex: false` and non-partitioned queues, so it changes no schema at
+     runtime and `app_runtime` owns nothing (ADR-007).
   4. Better Auth in NestJS with the pinned version and the community package: tables in the `auth`
      schema, the session cookie through the Vite dev proxy and the nginx proxy, and what it already does
      against CSRF.

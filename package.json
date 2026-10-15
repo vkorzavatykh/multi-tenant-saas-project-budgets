@@ -15,7 +15,8 @@
     "test": "turbo run test",
     "test:integration": "turbo run test:integration",
     "build": "turbo run build",
-    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:integration && pnpm build"
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm test:integration && pnpm build",
+    "db:generate": "pnpm --filter @project-budgets/db db:generate"
   },
   "devDependencies": {
     "prettier": "3.9.9",

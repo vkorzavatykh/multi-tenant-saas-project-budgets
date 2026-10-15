@@ -53,6 +53,10 @@ checks the role on every endpoint (ACC-01); the UI hides actions only for conven
 | `app_owner` | yes | no | Migrations only |
 | `app_runtime` | no | no | API and worker |
 
+Both roles come from the PostgreSQL init script (`packages/db/docker/initdb/10-roles.sh`), not from a
+migration: roles belong to the whole server and need passwords, and `app_owner` can't create roles. On RDS,
+a bootstrap step with the master secret does the same ([M3](architecture.md#1-scope-and-milestones)).
+
 **Service credentials.**
 
 | Credential | Where it lives locally | Where it lives on AWS |
@@ -70,15 +74,22 @@ or written to logs.
 Layer 1, the application (ADR-006):
 
 1. The organisation ID in the URL is a request, not a fact.
-2. The membership query runs with only `app.user_id` set. The `memberships` policy allows rows where
-   `user_id = app.user_id` **or** `organisation_id = app.organisation_id`, so a user can see their own
-   memberships before a tenant is chosen, and the members of the organisation they're in after.
+2. The membership query runs with only `app.user_id` set. The `memberships` policies allow reading rows
+   where `user_id = app.user_id` **or** `organisation_id = app.organisation_id`, so a user can see their
+   own memberships before a tenant is chosen, and the members of the organisation they're in after.
+   Writes are allowed only inside the tenant.
 3. Only after a membership is found does the API set `app.organisation_id`, for this transaction only.
 
 Layer 2, the database:
 
 - Every tenant table has RLS enabled and forced, with a policy on `organisation_id =
-  current_setting('app.organisation_id', true)::uuid` for reads and writes (`USING` and `WITH CHECK`).
+  nullif(current_setting('app.organisation_id', true), '')::uuid` for reads and writes (`USING` and
+  `WITH CHECK`). `current_setting(..., true)` returns null while a session has never set the value, but an
+  empty string once a transaction that set it has ended, as on a reused pooled connection; `nullif` makes
+  both mean "no tenant", which matches no row, instead of failing the cast.
+- `organisations`, the tenant itself, is readable as the current tenant or when the user has a membership
+  in it. Writes need it to be the current tenant, so creating an organisation sets its new ID as the
+  context first. `app_runtime` has no `DELETE` on it.
 - Composite foreign keys include `organisation_id`, so a row can't point at another tenant's row even
   through a bug in the application.
 - `app_runtime` can't bypass RLS (ADR-007).

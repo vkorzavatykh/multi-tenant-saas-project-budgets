@@ -2,7 +2,7 @@
   "extends": "@project-budgets/config/tsconfig/node.json",
   "compilerOptions": {
     "rootDir": ".",
-    "types": []
+    "types": ["node"]
   },
   "include": ["src", "*.ts"]
 }

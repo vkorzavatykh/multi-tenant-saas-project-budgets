@@ -120,8 +120,9 @@ sequenceDiagram
 - Each request that touches tenant data runs in one transaction. The transaction is kept in a
   request-scoped context (for example `nestjs-cls`), and repositories always use it, never the pool
   directly. A lint rule or a test checks that repositories don't import the pool.
-- RLS policies compare `organisation_id` with `current_setting('app.organisation_id', true)`. Without a
-  context the value is null, so no row matches (TEN-02).
+- RLS policies compare `organisation_id` with `nullif(current_setting('app.organisation_id', true), '')`.
+  Without a context the value is null (or empty, on a pooled connection that had one in an earlier
+  transaction), so no row matches (TEN-02).
 - The membership query itself runs before the tenant is known. The `memberships` policy therefore also
   allows rows where `user_id = app.user_id` (details in [security](security.md) §4).
 - Responses for other organisations' records are 404, never 403, so they don't confirm that a record
@@ -183,13 +184,18 @@ visible, or none of it is (IMP-05, CALC-05).
 ## 6. Data
 
 - **PostgreSQL 17 or newer**, the same major version locally and on RDS.
-- **Schemas:** `app` (domain tables), `auth` (auth library tables), `pgboss` (queue).
+- **Schemas:** `app` (domain tables), `auth` (auth library tables), `pgboss` (queue). pg-boss's tables are
+  installed by `app_owner` through a migration, and pg-boss runs with its own migrations turned off, so the
+  runtime changes no schema (to be confirmed by the spike, [P2-07](backlog.md#phase-2--repository-skeleton--spike)).
 - **Roles** (ADR-007):
 
   | Role | Used by | Can |
   |---|---|---|
   | `app_owner` | Migrations only | Owns the tables and policies. Never used by the API or worker |
   | `app_runtime` | API and worker | Data manipulation on `app`, `auth` and `pgboss` tables; insert-only on `audit_log`; no `BYPASSRLS`, not a table owner, so RLS always applies |
+
+  Both roles are created by the PostgreSQL init script, not by migrations, because `app_owner` can't
+  create roles ([security](security.md) §3).
 
 - **Migrations:** Drizzle schema → generated SQL, reviewed by hand and committed, then applied by a one-off
   `migrate` container as `app_owner` (ADR-005). RLS policies and grants live in the same migrations.

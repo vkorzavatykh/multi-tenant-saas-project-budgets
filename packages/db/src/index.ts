@@ -1,2 +1,2 @@
-// The Drizzle schema, the SQL migrations and the migration runner (ADR-005).
-export {};
+export * from './migrate.js';
+export * from './schema/index.js';

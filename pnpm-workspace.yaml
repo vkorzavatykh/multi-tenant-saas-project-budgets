@@ -7,3 +7,12 @@ savePrefix: ''
 
 # Packages published less than a day ago are not resolved. This is pnpm's default, kept explicit.
 minimumReleaseAge: 1440
+
+# No dependency runs install scripts. These ones don't need theirs: esbuild gets its binary from an
+# optional platform package; ssh2 and cpu-features are native extras for Docker over SSH, which
+# Testcontainers doesn't use here; protobufjs only prints a version check.
+allowBuilds:
+  cpu-features: false
+  esbuild: false
+  protobufjs: false
+  ssh2: false
