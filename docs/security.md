@@ -171,7 +171,7 @@ Layer 3, the tests (the isolation suite, TEN-03):
 | A forgotten `WHERE organisation_id` in new code | RLS blocks the rows anyway | Unfiltered-query test (ADR-006) |
 | Tenant context leaks between pooled connections | Transaction-local settings | Pool test (TEN-04) |
 | A job processes another tenant's records | Jobs run under the tenant context from the payload | TEN-05 |
-| An admin makes themselves owner, or the last owner leaves | Role rules in the API | ACC-02, ACC-03 |
+| An admin makes themselves owner, or the last owner leaves | Role rules in the API; membership changes lock the organisation's row, so two at once can't remove the last owner | ACC-02, ACC-03 |
 | An invitation is used by someone else | Verified email must match; single use; expiry; token stored as a hash | INV-01 … INV-05 |
 | A forged webhook grants the Pro plan | Signature verification; state fetched from Stripe | BIL-02, BIL-04 |
 | A replayed webhook changes the state twice | Event IDs stored | BIL-03 |

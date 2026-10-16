@@ -164,8 +164,13 @@ Details: [runbook.md](runbook.md) §1.
   forced RLS with a tenant policy (TEN-02), foreign keys between tenant tables that include
   `organisation_id` (with a negative control, since no such pair exists yet), and that neither role is a
   superuser or bypasses RLS and `app_runtime` owns nothing (ADR-007).
-- [ ] **P3-05** Memberships: list, change role, remove, leave.
+- [x] **P3-05** Memberships: list, change role, remove, leave.
   AC: ACC-02, ACC-03, ACC-04.
+  Done 2026-10-16: `/api/orgs/{id}/members` (list for every member; change role and remove with
+  `manageMembers`) and `DELETE /api/orgs/{id}/membership` to leave. The rules are a pure function with unit
+  tests; every change locks the organisation's row first, and the concurrency test fails without that
+  lock (two owners demoting each other both succeed). Domain §4 now says every member may view the members
+  and leave, which the matrix didn't cover.
 - [ ] **P3-06** Invitations: create, revoke, accept; email through Mailpit.
   AC: INV-01 … INV-05.
 - [ ] **P3-07** Audit log: write helper used inside the change's transaction; insert-only grants; read
