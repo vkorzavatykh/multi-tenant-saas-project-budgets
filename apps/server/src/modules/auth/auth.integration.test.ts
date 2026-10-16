@@ -11,7 +11,7 @@ import {
   type TestApi,
   WEB_ORIGIN,
 } from '../../testing/api.js';
-import { type Mailpit, startMailpit } from '../../testing/mailpit.js';
+import { mailpit as sharedMailpit, type Mailpit } from '../../testing/mailpit.js';
 import { SmtpEmailSender } from '../email/smtp-email-sender.js';
 
 const pool = new Pool({ connectionString: inject('databaseUrls').runtime });
@@ -39,7 +39,7 @@ async function emailVerified(): Promise<boolean | undefined> {
 }
 
 beforeAll(async () => {
-  mailpit = await startMailpit();
+  mailpit = sharedMailpit();
   api = await startApi({
     pool,
     email: new SmtpEmailSender(mailpit.smtpUrl, 'Project Budgets <no-reply@project-budgets.test>'),
@@ -48,7 +48,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await api.close();
-  await mailpit.stop();
 });
 
 describe('sign-up, email verification and sign-in', () => {

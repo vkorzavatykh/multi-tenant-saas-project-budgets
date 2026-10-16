@@ -32,6 +32,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
       APP_OWNER_PASSWORD: passwords.owner,
       APP_RUNTIME_PASSWORD: passwords.runtime,
     })
+    .withStartupTimeout(120_000)
     .withCopyFilesToContainer([
       { source: initScript, target: '/docker-entrypoint-initdb.d/10-roles.sh', mode: 0o755 },
     ])

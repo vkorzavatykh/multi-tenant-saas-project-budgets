@@ -3,7 +3,7 @@ import { createDatabase, eq, invitations, setTenantContext, sql } from '@project
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { startApi, type TestApi, WEB_ORIGIN } from '../../testing/api.js';
-import { type Mailpit, startMailpit } from '../../testing/mailpit.js';
+import { mailpit as sharedMailpit, type Mailpit } from '../../testing/mailpit.js';
 import { createOrganisation } from '../../testing/organisations.js';
 import { type SignedInUser, signedInUser } from '../../testing/users.js';
 import { SmtpEmailSender } from '../email/smtp-email-sender.js';
@@ -68,7 +68,7 @@ async function expire(organisationId: string, token: string): Promise<void> {
 }
 
 beforeAll(async () => {
-  mailpit = await startMailpit();
+  mailpit = sharedMailpit();
   api = await startApi({
     pool,
     email: new SmtpEmailSender(mailpit.smtpUrl, 'Project Budgets <no-reply@project-budgets.test>'),
@@ -82,7 +82,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await api.close();
-  await mailpit.stop();
 });
 
 describe('sending invitations', () => {
