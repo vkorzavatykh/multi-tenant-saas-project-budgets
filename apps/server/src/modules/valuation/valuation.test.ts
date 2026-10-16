@@ -1,9 +1,14 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import Big from 'big.js';
 import {
+  burnRatePerWeek,
+  burnRateWindowStart,
   consumedPercent,
   roundForDisplay,
   roundPercentForDisplay,
+  runwayWeeks,
+  todayIn,
   totalsOf,
   valueEntry,
 } from './valuation.js';
@@ -132,6 +137,77 @@ describe('totals', () => {
         expect(totals.consumedHours).toBe(fromHundredths(hours));
         expect(totals.unvaluedHours).toBe(fromHundredths(unvalued));
       }),
+    );
+  });
+});
+
+describe('CALC-04 burn rate and runway', () => {
+  it('CALC-04 "today" is the date in the organisation’s time zone', () => {
+    const lateEvening = new Date('2026-03-01T23:30:00Z');
+
+    expect(todayIn('UTC', lateEvening)).toBe('2026-03-01');
+    expect(todayIn('Europe/Warsaw', lateEvening)).toBe('2026-03-02');
+    expect(todayIn('America/Los_Angeles', new Date('2026-03-02T07:59:00Z'))).toBe('2026-03-01');
+    expect(todayIn('Pacific/Kiritimati', new Date('2026-12-31T10:00:00Z'))).toBe('2027-01-01');
+    // The night Warsaw moves to summer time (02:00 → 03:00 on 29 March 2026).
+    expect(todayIn('Europe/Warsaw', new Date('2026-03-28T22:59:00Z'))).toBe('2026-03-28');
+    expect(todayIn('Europe/Warsaw', new Date('2026-03-28T23:00:00Z'))).toBe('2026-03-29');
+  });
+
+  it('CALC-04 the window is the last 28 days, today included', () => {
+    expect(burnRateWindowStart('2026-03-28')).toBe('2026-03-01');
+    expect(burnRateWindowStart('2026-03-10')).toBe('2026-02-11');
+    expect(burnRateWindowStart('2028-03-10')).toBe('2028-02-12'); // 29 days in February 2028
+    expect(burnRateWindowStart('2026-01-05')).toBe('2025-12-09');
+  });
+
+  it('CALC-04 property: the window always spans exactly 28 calendar days', () => {
+    fc.assert(
+      fc.property(
+        fc.date({ min: new Date('2000-01-01'), max: new Date('2100-12-31'), noInvalidDate: true }),
+        (date) => {
+          const today = date.toISOString().slice(0, 10);
+          const start = burnRateWindowStart(today);
+          const days = (Date.parse(today) - Date.parse(start)) / 86_400_000 + 1;
+
+          expect(days).toBe(28);
+        },
+      ),
+    );
+  });
+
+  it('CALC-04 burn rate is the window’s consumption ÷ 4, per week', () => {
+    expect(burnRatePerWeek('1000.0000').toString()).toBe('250');
+    expect(roundForDisplay(burnRatePerWeek('1234.5678'))).toBe('308.64');
+    expect(burnRatePerWeek('0').toString()).toBe('0');
+  });
+
+  it('CALC-04 runway is remaining budget ÷ burn rate, only when both are greater than zero', () => {
+    expect(runwayWeeks('10000.00', '2500.0000', new Big('250'))?.toString()).toBe('30');
+    expect(roundForDisplay(runwayWeeks('10000.00', '0.0000', new Big('3000')) ?? '')).toBe('3.33');
+    expect(runwayWeeks('10000.00', '10000.0000', new Big('250'))).toBeNull();
+    expect(runwayWeeks('10000.00', '12000.0000', new Big('250'))).toBeNull();
+    expect(runwayWeeks('10000.00', '2500.0000', new Big('0'))).toBeNull();
+  });
+
+  it('CALC-04 property: displayed runway is the exact quotient rounded half up', () => {
+    fc.assert(
+      fc.property(
+        fc.bigInt({ min: 1n, max: 10n ** 16n }), // remaining, in ten-thousandths
+        fc.bigInt({ min: 1n, max: 10n ** 18n }), // window consumption, in ten-thousandths
+        (remaining, window) => {
+          // remaining ÷ (window ÷ 4) in hundredths, rounded half up, with integers only.
+          const numerator = remaining * 4n * 100n;
+          const hundredths = (2n * numerator + window) / (2n * window);
+          const runway = runwayWeeks(
+            fromTenThousandths(remaining),
+            '0',
+            burnRatePerWeek(fromTenThousandths(window)),
+          );
+
+          expect(runway && roundForDisplay(runway)).toBe(fromHundredths(hundredths));
+        },
+      ),
     );
   });
 });

@@ -5,6 +5,7 @@ import type { Pool } from 'pg';
 import { configureApi } from '../api.js';
 import { ApiModule } from '../api.module.js';
 import { AUTH_SETTINGS, type AuthSettings } from '../modules/auth/auth-settings.js';
+import { Clock } from '../modules/consumption/clock.js';
 import { DATABASE_POOL } from '../modules/database/database.module.js';
 import { EMAIL_SENDER, type EmailSender } from '../modules/email/email-sender.js';
 
@@ -34,6 +35,8 @@ export async function startApi(options: {
   email?: EmailSender;
   /** Shared by two instances that must accept each other's session cookies. */
   secret?: string;
+  /** The current time, to fix "today" (CALC-04). */
+  now?: () => Date;
 }): Promise<TestApi> {
   const settings: AuthSettings = {
     secret: options.secret ?? randomBytes(32).toString('hex'),
@@ -50,6 +53,8 @@ export async function startApi(options: {
     .useValue(settings)
     .overrideProvider(EMAIL_SENDER)
     .useValue(options.email ?? noEmail)
+    .overrideProvider(Clock)
+    .useValue({ now: options.now ?? (() => new Date()) })
     .compile();
   const app = configureApi(moduleRef.createNestApplication({ logger: false, bodyParser: false }));
   await app.listen(0, '127.0.0.1');

@@ -1,10 +1,12 @@
 // The isolation suite (P3-08, TEN-03): every tenant endpoint, called by the owner of organisation A
 // with organisation B's IDs, answers 404 and changes nothing in B; A's lists never return B's rows. The
 // route-coverage test fails when a tenant endpoint is added without a case here.
+import { lockOrganisation, recalculateProject } from '@project-budgets/db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { AuditEntryDto } from './modules/audit/audit.controller.js';
 import type { ClientDto, PersonDto, ProjectDto } from './modules/catalog/catalog.dto.js';
+import type { DashboardDto } from './modules/consumption/consumption.dto.js';
 import type { RateDto } from './modules/rates/rates.dto.js';
 import type { InvitationDto } from './modules/invitations/invitations.dto.js';
 import type { MemberDto } from './modules/memberships/memberships.dto.js';
@@ -13,6 +15,7 @@ import { startApi, type TestApi } from './testing/api.js';
 import { createOrganisation } from './testing/organisations.js';
 import { tenantRoutes } from './testing/tenant-routes.js';
 import { type SignedInUser, signedInUser } from './testing/users.js';
+import { inOrganisation, insertEntries } from './testing/valuation.js';
 
 /** Organisation B, the one the attacks aim at. */
 interface Target {
@@ -122,6 +125,16 @@ const suite: Record<string, IsolationCase> = {
     body: { rate: '1.00' },
   },
   'DELETE /api/orgs/:organisationId/rates/:rateId': { params: (b) => ({ rateId: b.rateId }) },
+  'GET /api/orgs/:organisationId/dashboard': {
+    rowsOf: (body, b) =>
+      (body as DashboardDto).projects.map((p) => p.id).filter((id) => id === b.projectId),
+  },
+  'GET /api/orgs/:organisationId/projects/:projectId/consumption': {
+    params: (b) => ({ projectId: b.projectId }),
+  },
+  'GET /api/orgs/:organisationId/projects/:projectId/entries': {
+    params: (b) => ({ projectId: b.projectId }),
+  },
 };
 
 const pool = new Pool({ connectionString: inject('databaseUrls').runtime });
@@ -172,6 +185,8 @@ async function snapshot(): Promise<unknown> {
     projects: (await read('/projects')) as ProjectDto[],
     people: (await read('/people')) as PersonDto[],
     rates: (await read(`/people/${b.personId}/rates`)) as RateDto[],
+    dashboard: ((await read('/dashboard')) as DashboardDto).projects,
+    entries: await read(`/projects/${b.projectId}/entries`),
   };
 }
 
@@ -241,6 +256,19 @@ beforeAll(async () => {
   projectOfA = catalogueOfA.project;
   personOfA = catalogueOfA.person;
   const catalogueOfB = await catalogue(organisationB, userB, 'B');
+  // B's project has valued entries, so a leak of consumption or entries would show.
+  await insertEntries(pool, organisationB, [
+    {
+      projectId: catalogueOfB.project.id,
+      personId: catalogueOfB.person.id,
+      workDate: '2026-01-15',
+      hours: '7.50',
+    },
+  ]);
+  await inOrganisation(pool, organisationB, async (tx) => {
+    await lockOrganisation(tx, organisationB);
+    await recalculateProject(tx, organisationB, catalogueOfB.project.id);
+  });
   const auditOfB = (await (
     await api.request('GET', `/api/orgs/${organisationB}/audit-log`, { cookie: userB.cookie })
   ).json()) as AuditEntryDto[];

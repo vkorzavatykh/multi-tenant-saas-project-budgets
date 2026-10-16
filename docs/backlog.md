@@ -224,9 +224,16 @@ Details: [runbook.md](runbook.md) §1.
   unvalues its entries first. A new project starts with zero totals. Integration tests cover CALC-05 (a
   reader never sees part of a recalculation) and concurrent rate changes; without the lock, the latter
   fails. Entries come only from tests until the import (P6-02).
-- [ ] **P4-04** Read models: dashboard (consumed %, burn rate, runway), project details, entries with
+- [x] **P4-04** Read models: dashboard (consumed %, burn rate, runway), project details, entries with
   pagination.
   AC: CALC-04.
+  Done 2026-10-16: `GET …/dashboard` (active projects), `GET …/projects/{id}/consumption` (the same figures
+  plus consumption per week) and `GET …/projects/{id}/entries` (keyset pagination by work date and ID,
+  opaque cursor). "Today", the burn rate and the runway are pure functions with unit and property tests;
+  quotients are carried to 40 decimals so rounding for display is exact. The read models send values
+  rounded for display (domain §7). An integration test with a fixed clock checks the window's edges and
+  the organisation's time zone; all three endpoints are in the isolation suite, and organisation B now has
+  valued entries there. Open alerts join the dashboard in P6-06.
 
 ## Phase 5 — Web UI, seed, CI → M1 checkpoint
 

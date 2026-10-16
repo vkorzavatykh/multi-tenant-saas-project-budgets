@@ -242,7 +242,10 @@ burn_rate_per_week    = Σ valued_amount where work_date ∈ [today − 27, toda
 runway_weeks          = (budget_amount − consumed_amount) ÷ burn_rate_per_week             -- only if both > 0
 ```
 
-Display values are rounded to 2 decimals, half up. Percentages are shown with no decimals.
+Display values are rounded to 2 decimals, half up. Percentages are shown with no decimals. The API's read
+models (dashboard, project page, entries) send values rounded this way, so the rounding happens in one
+place; the stored valuation stays exact. The project page's weekly consumption sums `valued_amount` per
+week, Monday to Sunday.
 
 ## 8. Plans
 
