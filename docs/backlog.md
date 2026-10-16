@@ -186,9 +186,13 @@ Details: [runbook.md](runbook.md) §1.
   recorded. `GET /api/orgs/{id}/audit-log` (owners and admins; `limit`, `before`). The tests show that an
   invitation whose email fails leaves neither the invitation nor its entry. Project, budget, rate, import
   and plan changes add their entries in P4, P6 and P7.
-- [ ] **P3-08** Isolation suite: table-driven over every tenant endpoint, with organisation B's IDs used as
+- [x] **P3-08** Isolation suite: table-driven over every tenant endpoint, with organisation B's IDs used as
   a member of A.
   AC: TEN-03 green; a route-coverage test **fails when a new tenant endpoint isn't in the suite**.
+  Done 2026-10-16: the tenant endpoints come from Nest's metadata (`@TenantController`); the owner of A
+  calls each with B in the URL and, where it takes IDs, in A with B's IDs (404), A's lists never contain
+  B's rows, and B is unchanged afterwards. Shown to fail when an endpoint has no case and when the
+  interceptor's membership check is removed.
 
 ## Phase 4 — Domain core (M1)
 

@@ -106,8 +106,11 @@ Layer 2, the database:
 
 Layer 3, the tests (the isolation suite, TEN-03):
 
-- Two seeded organisations. For **every** tenant endpoint, the suite calls it as a member of organisation A
-  with IDs from organisation B and expects 404, and checks that lists and filters never return B's rows.
+- Two organisations. For **every** tenant endpoint, the suite (`apps/server/src/isolation.integration.test.ts`)
+  calls it as the owner of organisation A, so no permission check can hide a leak: with B in the URL, and
+  in A with B's IDs, it expects 404; A's lists never contain B's rows; and afterwards B is exactly as it
+  was. The tenant endpoints are read from Nest's metadata, and a route-coverage test fails when one has no
+  case in the suite.
 - The same for file downloads and for jobs enqueued with B's IDs under A's context.
 - A deliberately unfiltered query run as `app_runtime` returns only the current tenant's rows: RLS alone
   holds even when the application layer is wrong.

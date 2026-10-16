@@ -5,11 +5,12 @@
 
 ## Status
 
-The design is agreed and the architecture is frozen ([decisions](docs/decisions.md)). Implementation has
-started: the repository skeleton, the first database migration and the local stack are in place.
-`docker compose up --build` starts PostgreSQL, the API, the worker, the web app behind nginx and Mailpit
-([runbook](docs/runbook.md) §3); there are no product features yet. This README will describe the system
-as it gets built.
+The design is agreed and the architecture is frozen ([decisions](docs/decisions.md)). Working towards
+milestone M1: identity and tenancy are done in the API: sign-up with email verification, organisations,
+memberships and roles, invitations, the audit log, and tenant isolation by the application and by
+PostgreSQL row-level security, each proven by tests (the isolation suite covers every tenant endpoint).
+The domain (clients, projects, rates, budgets) and the web pages come next. `docker compose up --build`
+starts the stack ([runbook](docs/runbook.md) §3). This README will describe the system as it gets built.
 
 ## Overview
 

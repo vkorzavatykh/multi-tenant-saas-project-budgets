@@ -24,7 +24,8 @@ Rules for anyone changing this repository, including AI coding agents.
   (`USING` and `WITH CHECK`), forced RLS and grants for `app_runtime`, all in the same migration. Its
   foreign keys to other tenant tables include `organisation_id`. Catalogue tests in `packages/db` fail
   when any of this is missing. Every new tenant endpoint
-  is added to the isolation suite; the route-coverage test enforces it.
+  is added to the isolation suite (`apps/server/src/isolation.integration.test.ts`); the route-coverage
+  test enforces it.
 - Repositories use the request or job transaction from the context, never the connection pool directly.
 - Money and hours are decimals end to end; amounts cross the API as strings (ADR-011).
 - A test that proves a rule from [docs/domain.md](docs/domain.md) carries the rule ID in its name
