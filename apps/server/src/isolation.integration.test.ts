@@ -4,6 +4,7 @@
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { AuditEntryDto } from './modules/audit/audit.controller.js';
+import type { ClientDto, PersonDto, ProjectDto } from './modules/catalog/catalog.dto.js';
 import type { InvitationDto } from './modules/invitations/invitations.dto.js';
 import type { MemberDto } from './modules/memberships/memberships.dto.js';
 import type { OrganisationDto } from './modules/organisations/organisations.dto.js';
@@ -17,6 +18,9 @@ interface Target {
   organisationId: string;
   member: SignedInUser;
   invitationId: string;
+  clientId: string;
+  projectId: string;
+  personId: string;
   auditEntryIds: string[];
 }
 
@@ -24,6 +28,8 @@ interface IsolationCase {
   /** Path parameters other than :organisationId, filled with B's IDs. */
   params?: (b: Target) => Record<string, string>;
   body?: unknown;
+  /** A body that refers to B's records, such as a project for B's client. */
+  bodyFromB?: (b: Target) => unknown;
   /** For a list: the IDs in A's response that belong to B. Must always be empty. */
   rowsOf?: (body: unknown, b: Target) => string[];
 }
@@ -60,6 +66,48 @@ const suite: Record<string, IsolationCase> = {
         .map((entry) => entry.id)
         .filter((id) => b.auditEntryIds.includes(id)),
   },
+  'GET /api/orgs/:organisationId/clients': {
+    rowsOf: (body, b) => (body as ClientDto[]).map((c) => c.id).filter((id) => id === b.clientId),
+  },
+  'POST /api/orgs/:organisationId/clients': { body: { name: 'Planted client' } },
+  'PATCH /api/orgs/:organisationId/clients/:clientId': {
+    params: (b) => ({ clientId: b.clientId }),
+    body: { name: 'Renamed client' },
+  },
+  'GET /api/orgs/:organisationId/projects': {
+    rowsOf: (body, b) => (body as ProjectDto[]).map((p) => p.id).filter((id) => id === b.projectId),
+  },
+  'POST /api/orgs/:organisationId/projects': {
+    bodyFromB: (b) => ({
+      clientId: b.clientId,
+      code: 'PLANT-1',
+      name: 'Planted',
+      budgetAmount: '10',
+    }),
+  },
+  'GET /api/orgs/:organisationId/projects/:projectId': {
+    params: (b) => ({ projectId: b.projectId }),
+  },
+  'PATCH /api/orgs/:organisationId/projects/:projectId': {
+    params: (b) => ({ projectId: b.projectId }),
+    body: { budgetAmount: '1' },
+  },
+  'POST /api/orgs/:organisationId/projects/:projectId/archive': {
+    params: (b) => ({ projectId: b.projectId }),
+  },
+  'POST /api/orgs/:organisationId/projects/:projectId/reactivate': {
+    params: (b) => ({ projectId: b.projectId }),
+  },
+  'GET /api/orgs/:organisationId/people': {
+    rowsOf: (body, b) => (body as PersonDto[]).map((p) => p.id).filter((id) => id === b.personId),
+  },
+  'POST /api/orgs/:organisationId/people': {
+    body: { email: 'planted@example.test', name: 'Planted' },
+  },
+  'PATCH /api/orgs/:organisationId/people/:personId': {
+    params: (b) => ({ personId: b.personId }),
+    body: { name: 'Renamed person' },
+  },
 };
 
 const pool = new Pool({ connectionString: inject('databaseUrls').runtime });
@@ -67,6 +115,7 @@ let api: TestApi;
 let attacker: SignedInUser;
 let ownerOfB: SignedInUser;
 let organisationA: string;
+let projectOfA: ProjectDto;
 let b: Target;
 let snapshotOfB: unknown;
 
@@ -85,7 +134,10 @@ async function call(
     }
     return value;
   });
-  const response = await api.request(method, path, { cookie: user.cookie, body: testCase.body });
+  const response = await api.request(method, path, {
+    cookie: user.cookie,
+    body: testCase.body ?? testCase.bodyFromB?.(b),
+  });
   const text = await response.text();
   return { status: response.status, body: text ? (JSON.parse(text) as unknown) : undefined };
 }
@@ -101,6 +153,9 @@ async function snapshot(): Promise<unknown> {
     members: (await read('/members')) as MemberDto[],
     invitations: (await read('/invitations')) as InvitationDto[],
     auditLog: (await read('/audit-log')) as AuditEntryDto[],
+    clients: (await read('/clients')) as ClientDto[],
+    projects: (await read('/projects')) as ProjectDto[],
+    people: (await read('/people')) as PersonDto[],
   };
 }
 
@@ -141,6 +196,29 @@ beforeAll(async () => {
       body: { email: 'joining-b@example.test', role: 'member' },
     })
   ).json()) as InvitationDto;
+  const catalogue = async (organisationId: string, owner: SignedInUser, tag: string) => {
+    const post = async <T>(path: string, body: unknown) =>
+      (await (
+        await api.request('POST', `/api/orgs/${organisationId}${path}`, {
+          cookie: owner.cookie,
+          body,
+        })
+      ).json()) as T;
+    const client = await post<ClientDto>('/clients', { name: `Client ${tag}` });
+    const project = await post<ProjectDto>('/projects', {
+      clientId: client.id,
+      code: `${tag}-01`,
+      name: `Project ${tag}`,
+      budgetAmount: '1000.00',
+    });
+    const person = await post<PersonDto>('/people', {
+      email: `person-${tag.toLowerCase()}@example.test`,
+      name: `Person ${tag}`,
+    });
+    return { client, project, person };
+  };
+  projectOfA = (await catalogue(organisationA, userA, 'A')).project;
+  const catalogueOfB = await catalogue(organisationB, userB, 'B');
   const auditOfB = (await (
     await api.request('GET', `/api/orgs/${organisationB}/audit-log`, { cookie: userB.cookie })
   ).json()) as AuditEntryDto[];
@@ -148,6 +226,9 @@ beforeAll(async () => {
     organisationId: organisationB,
     member: memberOfB,
     invitationId: invitation.id,
+    clientId: catalogueOfB.client.id,
+    projectId: catalogueOfB.project.id,
+    personId: catalogueOfB.person.id,
     auditEntryIds: auditOfB.map((entry) => entry.id),
   };
   snapshotOfB = await snapshot();
@@ -170,7 +251,7 @@ describe('TEN-03 isolation suite', () => {
     expect(status).toBe(404);
   });
 
-  it.each(routes.filter((route) => suite[route]?.params))(
+  it.each(routes.filter((route) => suite[route]?.params ?? suite[route]?.bodyFromB))(
     'TEN-03 %s in organisation A with B’s IDs is 404',
     async (route) => {
       const { status } = await call(attacker, route, organisationA, suite[route] ?? {});
@@ -189,6 +270,19 @@ describe('TEN-03 isolation suite', () => {
       expect(testCase.rowsOf?.(body, b)).toEqual([]);
     },
   );
+
+  it('TEN-03 a record of A can’t be pointed at one of B’s: moving A’s project to B’s client is 404', async () => {
+    const response = await api.request(
+      'PATCH',
+      `/api/orgs/${organisationA}/projects/${projectOfA.id}`,
+      {
+        cookie: attacker.cookie,
+        body: { clientId: b.clientId },
+      },
+    );
+
+    expect(response.status).toBe(404);
+  });
 
   it('TEN-03 after every attempt, organisation B is exactly as it was', async () => {
     expect(await snapshot()).toEqual(snapshotOfB);

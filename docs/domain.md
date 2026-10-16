@@ -70,7 +70,7 @@ erDiagram
 | `memberships` | yes | PK (`organisation_id`, `user_id`), `role` |
 | `invitations` | yes | `email`, `role`, `token_hash`, `expires_at`, `accepted_at`, `revoked_at`, `invited_by` |
 | `clients` | yes | `name` |
-| `projects` | yes | `client_id`, `code` (unique per organisation), `name`, `budget_amount` `numeric(14,2)` > 0, `status` |
+| `projects` | yes | `client_id`, `code` (unique per organisation; stored uppercase, so codes match whatever their case), `name`, `budget_amount` `numeric(14,2)` > 0, `status` |
 | `people` | yes | `email` (unique per organisation, case-insensitive), `name` |
 | `rates` | yes | `person_id`, `project_id` (null = default rate), `rate` `numeric(10,2)` > 0, `effective_from` `date`; unique (`person_id`, `project_id`, `effective_from`) |
 | `time_entries` | yes | `project_id`, `person_id`, `work_date`, `hours` `numeric(5,2)`, `description`, `source`, `external_id`, `revision`, `rate_id` (null = unvalued), `valued_amount` `numeric(18,4)` (null = unvalued); unique (`organisation_id`, `source`, `external_id`) |

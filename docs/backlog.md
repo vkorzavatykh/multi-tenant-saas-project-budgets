@@ -196,8 +196,13 @@ Details: [runbook.md](runbook.md) §1.
 
 ## Phase 4 — Domain core (M1)
 
-- [ ] **P4-01** Clients, projects (unique code, budget > 0, archive and reactivate) and people.
+- [x] **P4-01** Clients, projects (unique code, budget > 0, archive and reactivate) and people.
   AC: ACC-01 per endpoint; CALC-03 validation.
+  Done 2026-10-16: migration 0006; `/api/orgs/{id}/clients`, `/projects` (with `archive` and `reactivate`)
+  and `/people`. Everyone reads; owners and admins change (ACC-01, tested per endpoint). Budgets are
+  `numeric(14,2)` with a `> 0` check and cross the API as decimal strings; JSON numbers are refused
+  (ADR-011). Projects reference clients through `(organisation_id, client_id)`. Project changes are
+  audited; reactivation gets the plan-limit check in P7-05. Every endpoint is in the isolation suite.
 - [ ] **P4-02** Rates: default and project rates, effective dates, the resolution function.
   AC: RATE-01, RATE-02, RATE-04, including property-based tests.
   The organisation's currency stays changeable only until its first rate exists (domain §4); the

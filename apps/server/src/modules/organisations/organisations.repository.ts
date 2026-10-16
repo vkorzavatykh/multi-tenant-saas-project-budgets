@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { eq, memberships, organisations, setTenantContext } from '@project-budgets/db';
+import { isUniqueViolation } from '../database/postgres-errors.js';
 import { TenantContext } from '../tenancy/tenant-context.js';
 import type {
   CreateOrganisationDto,
@@ -21,11 +22,6 @@ const columns = {
   currency: organisations.currency,
   timeZone: organisations.timeZone,
 };
-
-function isSlugConflict(error: unknown): boolean {
-  const cause = (error as { cause?: { code?: string; constraint?: string } }).cause;
-  return cause?.code === '23505' && cause.constraint === 'organisations_slug_unique';
-}
 
 @Injectable()
 export class OrganisationsRepository {
@@ -55,7 +51,7 @@ export class OrganisationsRepository {
       }
       return { ...created, role: 'owner' };
     } catch (error) {
-      throw isSlugConflict(error) ? new SlugTakenError() : error;
+      throw isUniqueViolation(error, 'organisations_slug_unique') ? new SlugTakenError() : error;
     }
   }
 
