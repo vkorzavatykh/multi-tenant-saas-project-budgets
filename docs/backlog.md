@@ -150,8 +150,12 @@ Details: [runbook.md](runbook.md) §1.
   (domain §4). Migration 0003 limits the own-rows policies to before a tenant is chosen, which the tests
   showed was needed for TEN-02. `SameOriginGuard` adds the `Origin` and content-type check for the API's
   own state-changing routes (security §5). Repositories may not import the pool (ESLint).
-- [ ] **P3-02** Organisations: create (the creator becomes owner), list mine, switch, settings (owner).
+- [x] **P3-02** Organisations: create (the creator becomes owner), list mine, switch, settings (owner).
   AC: ACC-01 tests for settings.
+  Done 2026-10-16: `POST` and `GET /api/orgs` run with only the user set (`@UserController`); switching is
+  `GET /api/orgs/{id}`, which returns the organisation with the caller's role; `PATCH /api/orgs/{id}`
+  changes the name, currency and time zone, for owners only. DTOs are validated and unknown fields
+  rejected (class-validator). A taken slug answers 409.
 - [ ] **P3-04** RLS policies and grants for every tenant table; `FORCE ROW LEVEL SECURITY`; composite
   foreign keys with `organisation_id`.
   AC: TEN-02; a test asserts `app_runtime` owns nothing and lacks `BYPASSRLS` (ADR-007).
@@ -172,6 +176,8 @@ Details: [runbook.md](runbook.md) §1.
   AC: ACC-01 per endpoint; CALC-03 validation.
 - [ ] **P4-02** Rates: default and project rates, effective dates, the resolution function.
   AC: RATE-01, RATE-02, RATE-04, including property-based tests.
+  The organisation's currency stays changeable only until its first rate exists (domain §4); the
+  settings endpoint (P3-02) gets that check here.
 - [ ] **P4-03** Valuation and totals: valuation as pure functions plus SQL; `project_totals`; recalculation
   on rate change, synchronous for now.
   AC: CALC-01, CALC-02, CALC-03, CALC-05, CALC-06, RATE-03 (synchronous).

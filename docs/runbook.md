@@ -221,7 +221,7 @@ the seed recreates it.
 | Symptom | Likely cause |
 |---|---|
 | `migrate` fails with `password authentication failed` | The passwords in `.env` changed after the database volume was created; the init script runs only on an empty volume. `docker compose down -v` and start again |
-| `/api/health/ready` answers 503 `migrations pending` | The `migrate` service failed or hasn't run; check `docker compose logs migrate` |
+| `/api/health/ready` answers 503 `migrations pending` | The `migrate` service failed or hasn't run (`docker compose logs migrate`), or a migration file changed after it was applied to the local database, for example when the end-of-file hook added a newline at commit. Reset with `docker compose down -v` |
 | Queries return no rows although data exists | No tenant context in this transaction (TEN-02 working as designed); the code path isn't using the request transaction |
 | `permission denied` on a table in the API | A migration added a table without grants for `app_runtime` |
 | Stripe signature check always fails | The body was parsed before verification; the webhook route must receive the raw body |

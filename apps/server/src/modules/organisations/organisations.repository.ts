@@ -1,0 +1,100 @@
+import { randomUUID } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
+import { eq, memberships, organisations, setTenantContext } from '@project-budgets/db';
+import { TenantContext } from '../tenancy/tenant-context.js';
+import type {
+  CreateOrganisationDto,
+  OrganisationDto,
+  UpdateOrganisationDto,
+} from './organisations.dto.js';
+
+export class SlugTakenError extends Error {
+  constructor() {
+    super('The slug is taken');
+  }
+}
+
+const columns = {
+  id: organisations.id,
+  name: organisations.name,
+  slug: organisations.slug,
+  currency: organisations.currency,
+  timeZone: organisations.timeZone,
+};
+
+function isSlugConflict(error: unknown): boolean {
+  const cause = (error as { cause?: { code?: string; constraint?: string } }).cause;
+  return cause?.code === '23505' && cause.constraint === 'organisations_slug_unique';
+}
+
+@Injectable()
+export class OrganisationsRepository {
+  constructor(private readonly context: TenantContext) {}
+
+  /** Creates an organisation with the current user as its owner. */
+  async create(input: CreateOrganisationDto): Promise<OrganisationDto> {
+    const { transaction, userId } = this.context.user;
+    const id = randomUUID();
+    // The new organisation becomes the tenant context first: its row and the owner's membership are
+    // then written through the same policies as any tenant's (docs/security.md §4).
+    await setTenantContext(transaction, { userId, organisationId: id });
+    try {
+      const [created] = await transaction
+        .insert(organisations)
+        .values({
+          id,
+          name: input.name,
+          slug: input.slug,
+          currency: input.currency,
+          timeZone: input.timeZone,
+        })
+        .returning(columns);
+      await transaction.insert(memberships).values({ organisationId: id, userId, role: 'owner' });
+      if (!created) {
+        throw new Error('The organisation wasn’t created');
+      }
+      return { ...created, role: 'owner' };
+    } catch (error) {
+      throw isSlugConflict(error) ? new SlugTakenError() : error;
+    }
+  }
+
+  /** The organisations the current user belongs to, with their role in each. */
+  listMine(): Promise<OrganisationDto[]> {
+    const { transaction, userId } = this.context.user;
+    return transaction
+      .select({ ...columns, role: memberships.role })
+      .from(organisations)
+      .innerJoin(memberships, eq(memberships.organisationId, organisations.id))
+      .where(eq(memberships.userId, userId))
+      .orderBy(organisations.name);
+  }
+
+  /** The current tenant, with the caller's role. */
+  async current(): Promise<OrganisationDto> {
+    const { transaction, organisationId, role } = this.context.current;
+    const [organisation] = await transaction
+      .select(columns)
+      .from(organisations)
+      .where(eq(organisations.id, organisationId));
+    if (!organisation) {
+      throw new Error('The current organisation isn’t visible');
+    }
+    return { ...organisation, role };
+  }
+
+  async update(changes: UpdateOrganisationDto): Promise<OrganisationDto> {
+    const { transaction, organisationId } = this.context.current;
+    const set = Object.fromEntries(
+      Object.entries({
+        name: changes.name,
+        currency: changes.currency,
+        timeZone: changes.timeZone,
+      }).filter(([, value]) => value !== undefined),
+    );
+    if (Object.keys(set).length > 0) {
+      await transaction.update(organisations).set(set).where(eq(organisations.id, organisationId));
+    }
+    return this.current();
+  }
+}

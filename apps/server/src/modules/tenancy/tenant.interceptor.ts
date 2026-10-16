@@ -35,7 +35,7 @@ interface TenantRequest {
 export class TenantInterceptor implements NestInterceptor {
   constructor(
     @Inject(DATABASE) private readonly db: Database,
-    private readonly tenant: TenantContext,
+    private readonly context: TenantContext,
     private readonly reflector: Reflector,
   ) {}
 
@@ -74,8 +74,9 @@ export class TenantInterceptor implements NestInterceptor {
         if (!isAllowed(membership.role, permission)) {
           throw new ForbiddenException();
         }
-        return this.tenant.run({ transaction, organisationId, userId, role: membership.role }, () =>
-          lastValueFrom(next.handle(), { defaultValue: undefined }),
+        return this.context.run(
+          { transaction, organisationId, userId, role: membership.role },
+          () => lastValueFrom(next.handle(), { defaultValue: undefined }),
         );
       }),
     );
