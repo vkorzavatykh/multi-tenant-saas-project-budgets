@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { AuditLog } from '../audit/audit-log.js';
-import type { Role } from '../tenancy/permissions.js';
+import { isAllowed, type Role } from '../tenancy/permissions.js';
 import { TenantContext } from '../tenancy/tenant-context.js';
 import { decideMembershipChange, type MembershipChange } from './membership-rules.js';
 import type { MemberDto } from './memberships.dto.js';
@@ -27,7 +27,7 @@ export class MembershipsService {
     const target = await this.lockedTarget(userId);
     await this.check({
       kind: 'changeRole',
-      actorRole: this.context.current.role,
+      actorRole: await this.actorRoleNow(),
       targetRole: target.role,
       newRole: role,
       owners: await this.memberships.countOwners(),
@@ -52,7 +52,7 @@ export class MembershipsService {
     const target = await this.lockedTarget(userId);
     await this.check({
       kind: 'remove',
-      actorRole: this.context.current.role,
+      actorRole: await this.actorRoleNow(),
       targetRole: target.role,
       owners: await this.memberships.countOwners(),
     });
@@ -67,8 +67,9 @@ export class MembershipsService {
 
   /** The caller leaves the organisation (ACC-02 still applies). */
   async leave(): Promise<void> {
-    const { userId, role } = this.context.current;
+    const { userId } = this.context.current;
     await this.memberships.lockOrganisation();
+    const role = await this.currentRoleOf(userId);
     await this.check({
       kind: 'leave',
       actorRole: role,
@@ -81,6 +82,27 @@ export class MembershipsService {
       entityId: userId,
       data: { role },
     });
+  }
+
+  /**
+   * The caller's role once the organisation's row is locked. The role checked before the request waited
+   * for the lock may be stale: a concurrent change can have demoted the caller in the meantime.
+   */
+  private async actorRoleNow(): Promise<Role> {
+    const role = await this.currentRoleOf(this.context.current.userId);
+    if (!isAllowed(role, 'manageMembers')) {
+      throw new ForbiddenException();
+    }
+    return role;
+  }
+
+  private async currentRoleOf(userId: string): Promise<Role> {
+    const member = await this.memberships.find(userId);
+    if (!member) {
+      // Removed while this request waited for the lock.
+      throw new NotFoundException();
+    }
+    return member.role;
   }
 
   private async lockedTarget(userId: string): Promise<MemberDto> {
