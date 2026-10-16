@@ -1,59 +1,32 @@
 // Identity (P3-01): sign-up, email verification through Mailpit, sign-in and sign-out, with Better Auth's
 // cookie and CSRF behaviour from the spike (P2-07, docs/spike.md §4). The two proxies are checked against
 // the running stack.
-import { randomBytes, randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { configureApi } from '../../api.js';
-import { ApiModule } from '../../api.module.js';
+import {
+  DEV_ORIGIN,
+  sessionCookie,
+  startApi,
+  type TestApi,
+  WEB_ORIGIN,
+} from '../../testing/api.js';
 import { type Mailpit, startMailpit } from '../../testing/mailpit.js';
-import { DATABASE_POOL } from '../database/database.module.js';
-import { EMAIL_SENDER } from '../email/email-sender.js';
 import { SmtpEmailSender } from '../email/smtp-email-sender.js';
-import { AUTH_SETTINGS, type AuthSettings } from './auth-settings.js';
-
-const webOrigin = 'http://localhost:3000';
-const devOrigin = 'http://localhost:5173';
-const settings: AuthSettings = {
-  secret: randomBytes(32).toString('hex'),
-  baseURL: webOrigin,
-  trustedOrigins: [devOrigin],
-};
 
 const pool = new Pool({ connectionString: inject('databaseUrls').runtime });
 let mailpit: Mailpit;
-let app: INestApplication;
-let baseUrl: string;
+let api: TestApi;
 
 const email = `${randomUUID()}@example.test`;
 const password = 'correct horse battery staple';
 
 function post(path: string, body: unknown, headers: Record<string, string> = {}) {
-  return fetch(`${baseUrl}${path}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', origin: webOrigin, ...headers },
-    body: JSON.stringify(body),
-  });
-}
-
-/** The session cookie a response sets, as `name=value`, with its attributes separately. */
-function sessionCookie(response: Response): { pair: string; attributes: string } | undefined {
-  const header = response.headers
-    .getSetCookie()
-    .find((cookie) => cookie.startsWith('better-auth.session_token='));
-  if (!header) {
-    return undefined;
-  }
-  const [pair = '', ...attributes] = header.split('; ');
-  return { pair, attributes: attributes.join('; ') };
+  return api.request('POST', path, { body, headers });
 }
 
 async function sessionFor(cookie: string | undefined): Promise<{ user: { email: string } } | null> {
-  const response = await fetch(`${baseUrl}/api/auth/get-session`, {
-    headers: cookie ? { cookie } : {},
-  });
+  const response = await api.request('GET', '/api/auth/get-session', { cookie });
   return (await response.json()) as { user: { email: string } } | null;
 }
 
@@ -67,23 +40,14 @@ async function emailVerified(): Promise<boolean | undefined> {
 
 beforeAll(async () => {
   mailpit = await startMailpit();
-  const moduleRef = await Test.createTestingModule({ imports: [ApiModule] })
-    .overrideProvider(DATABASE_POOL)
-    .useValue(pool)
-    .overrideProvider(AUTH_SETTINGS)
-    .useValue(settings)
-    .overrideProvider(EMAIL_SENDER)
-    .useValue(
-      new SmtpEmailSender(mailpit.smtpUrl, 'Project Budgets <no-reply@project-budgets.test>'),
-    )
-    .compile();
-  app = configureApi(moduleRef.createNestApplication({ logger: false, bodyParser: false }));
-  await app.listen(0, '127.0.0.1');
-  baseUrl = await app.getUrl();
+  api = await startApi({
+    pool,
+    email: new SmtpEmailSender(mailpit.smtpUrl, 'Project Budgets <no-reply@project-budgets.test>'),
+  });
 });
 
 afterAll(async () => {
-  await app.close();
+  await api.close();
   await mailpit.stop();
 });
 
@@ -114,11 +78,11 @@ describe('sign-up, email verification and sign-in', () => {
     const text = await mailpit.waitForText(email);
     const link = new URL(/https?:\/\/\S+/.exec(text)?.[0] ?? '');
     // The link points at the edge (BETTER_AUTH_URL); this test talks to the API directly.
-    const response = await fetch(`${baseUrl}${link.pathname}${link.search}`, {
+    const response = await fetch(`${api.baseUrl}${link.pathname}${link.search}`, {
       redirect: 'manual',
     });
 
-    expect(link.origin).toBe(webOrigin);
+    expect(link.origin).toBe(WEB_ORIGIN);
     expect(link.pathname).toBe('/api/auth/verify-email');
     expect(text).toContain('Hello Ada,');
     expect(response.status).toBeLessThan(400);
@@ -164,7 +128,7 @@ describe('sign-up, email verification and sign-in', () => {
     const response = await post(
       '/api/auth/sign-in/email',
       { email, password },
-      { origin: devOrigin },
+      { origin: DEV_ORIGIN },
     );
 
     expect(response.status).toBe(200);

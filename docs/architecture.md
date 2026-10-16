@@ -119,14 +119,20 @@ sequenceDiagram
   check (TEN-01).
 - `set_config(..., true)` is transaction-local, so the setting disappears at `COMMIT` or `ROLLBACK` and a
   pooled connection can't leak it into the next request (TEN-04, ADR-006).
-- Each request that touches tenant data runs in one transaction. The transaction is kept in a
-  request-scoped context (for example `nestjs-cls`), and repositories always use it, never the pool
-  directly. A lint rule or a test checks that repositories don't import the pool.
+- Tenant routes live under `/api/orgs/{organisationId}/…` (`@TenantController`), and every one declares
+  the permission it needs (`@RequirePermission`, ACC-01); a route without one fails closed. Each request
+  runs in one transaction, opened by `TenantInterceptor` and kept in `TenantContext` (`AsyncLocalStorage`)
+  together with the organisation, the user and their role. Repositories always take that transaction,
+  never the pool: an ESLint rule stops `*.repository.ts` files from importing `pg` or the database
+  module.
 - RLS policies compare `organisation_id` with `nullif(current_setting('app.organisation_id', true), '')`.
   Without a context the value is null (or empty, on a pooled connection that had one in an earlier
   transaction), so no row matches (TEN-02).
 - The membership query itself runs before the tenant is known. The `memberships` policy therefore also
-  allows rows where `user_id = app.user_id` (details in [security](security.md) §4).
+  allows rows where `user_id = app.user_id`, but only while no organisation is set, so inside a tenant an
+  unfiltered query still returns that tenant's rows alone (details in [security](security.md) §4).
+- A non-member, an unknown organisation and a malformed ID all get the same 404 (TEN-01); a member
+  without the permission gets 403 (ACC-01).
 - Responses for other organisations' records are 404, never 403, so they don't confirm that a record
   exists (TEN-03).
 

@@ -1,4 +1,5 @@
 import { Global, Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
+import { createDatabase } from '@project-budgets/db';
 import { Pool } from 'pg';
 import { requiredEnv } from '../../config.js';
 
@@ -8,6 +9,9 @@ import { requiredEnv } from '../../config.js';
  * queries the pool.
  */
 export const DATABASE_POOL = Symbol('DATABASE_POOL');
+
+/** Drizzle over the pool. Transactions start here: per request (TenantInterceptor) or per job. */
+export const DATABASE = Symbol('DATABASE');
 
 @Global()
 @Module({
@@ -26,8 +30,9 @@ export const DATABASE_POOL = Symbol('DATABASE_POOL');
         return pool;
       },
     },
+    { provide: DATABASE, inject: [DATABASE_POOL], useFactory: createDatabase },
   ],
-  exports: [DATABASE_POOL],
+  exports: [DATABASE_POOL, DATABASE],
 })
 export class DatabaseModule implements OnApplicationShutdown {
   constructor(@Inject(DATABASE_POOL) private readonly pool: Pool) {}

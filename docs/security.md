@@ -77,10 +77,11 @@ or written to logs.
 Layer 1, the application (ADR-006):
 
 1. The organisation ID in the URL is a request, not a fact.
-2. The membership query runs with only `app.user_id` set. The `memberships` policies allow reading rows
-   where `user_id = app.user_id` **or** `organisation_id = app.organisation_id`, so a user can see their
-   own memberships before a tenant is chosen, and the members of the organisation they're in after.
-   Writes are allowed only inside the tenant.
+2. The membership query runs with only `app.user_id` set. The `memberships` policies allow reading the
+   user's own rows (`user_id = app.user_id`) only while no organisation is set, and the organisation's
+   rows (`organisation_id = app.organisation_id`) once one is: a user sees their own memberships before a
+   tenant is chosen, and only the members of that organisation after. Writes are allowed only inside the
+   tenant.
 3. Only after a membership is found does the API set `app.organisation_id`, for this transaction only.
 
 Layer 2, the database:
@@ -90,9 +91,9 @@ Layer 2, the database:
   `WITH CHECK`). `current_setting(..., true)` returns null while a session has never set the value, but an
   empty string once a transaction that set it has ended, as on a reused pooled connection; `nullif` makes
   both mean "no tenant", which matches no row, instead of failing the cast.
-- `organisations`, the tenant itself, is readable as the current tenant or when the user has a membership
-  in it. Writes need it to be the current tenant, so creating an organisation sets its new ID as the
-  context first. `app_runtime` has no `DELETE` on it.
+- `organisations`, the tenant itself, is readable as the current tenant, or, while no tenant is chosen,
+  when the user has a membership in it. Writes need it to be the current tenant, so creating an
+  organisation sets its new ID as the context first. `app_runtime` has no `DELETE` on it.
 - Composite foreign keys include `organisation_id`, so a row can't point at another tenant's row even
   through a bug in the application.
 - `app_runtime` can't bypass RLS (ADR-007).
@@ -122,8 +123,9 @@ Layer 3, the tests (the isolation suite, TEN-03):
   an `Origin` check. Better Auth does this for its own routes (`/api/auth/*`): with a cookie the origin
   must be trusted, sign-in and sign-up check any `Origin` they receive, and cross-site navigation logins
   are refused. Its checks are switched on explicitly, because Better Auth skips them by default under
-  `NODE_ENV=test`. The API's other routes get their own `Origin` check (P3-03); details in the
-  [spike](spike.md) §4.
+  `NODE_ENV=test`; details in the [spike](spike.md) §4. For the API's own routes, `SameOriginGuard`
+  refuses a state-changing request whose `Origin` isn't the web origin or a trusted one (403), and a
+  body that isn't JSON or multipart (415).
 - **IDs** are UUIDs, but nothing relies on them being hard to guess; authorisation is always checked.
 
 ## 6. Stripe webhooks

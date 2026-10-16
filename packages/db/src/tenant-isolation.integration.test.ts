@@ -95,6 +95,19 @@ describe('TEN-02 row-level security as app_runtime', () => {
     expect(members).toHaveLength(2);
   });
 
+  it('with a tenant chosen, the user’s own rows in other organisations aren’t visible', async () => {
+    const { orgs, members } = await inContext(
+      { userId: userInBoth, organisationId: organisationA },
+      async (tx) => ({
+        orgs: await tx.select().from(organisations),
+        members: await tx.select().from(memberships),
+      }),
+    );
+
+    expect(orgs.map((org) => org.id)).toEqual([organisationA]);
+    expect(members.every((member) => member.organisationId === organisationA)).toBe(true);
+  });
+
   it('writes without a tenant context fail', async () => {
     const id = randomUUID();
     const insert = inContext({}, (tx) =>

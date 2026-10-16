@@ -142,11 +142,16 @@ Details: [runbook.md](runbook.md) §1.
   integration test runs the flow against a Mailpit container, and the same flow passes through nginx and
   Mailpit in Compose. nginx now sends the client's IP as the only `X-Forwarded-For` value, so sign-in
   rate limiting (429 after 3 attempts in 10 seconds) can't be dodged with a spoofed header.
-- [ ] **P3-02** Organisations: create (the creator becomes owner), list mine, switch, settings (owner).
-  AC: ACC-01 tests for settings.
-- [ ] **P3-03** Tenant context: auth guard, membership check, request transaction, 404 for foreign
+- [x] **P3-03** Tenant context: auth guard, membership check, request transaction, 404 for foreign
   organisations.
   AC: TEN-01, TEN-04.
+  Done 2026-10-16, before P3-02 (owner's decision), which needs it: tenant routes live under
+  `/api/orgs/{organisationId}/…`, run in one transaction kept in `TenantContext`, and declare a permission
+  (domain §4). Migration 0003 limits the own-rows policies to before a tenant is chosen, which the tests
+  showed was needed for TEN-02. `SameOriginGuard` adds the `Origin` and content-type check for the API's
+  own state-changing routes (security §5). Repositories may not import the pool (ESLint).
+- [ ] **P3-02** Organisations: create (the creator becomes owner), list mine, switch, settings (owner).
+  AC: ACC-01 tests for settings.
 - [ ] **P3-04** RLS policies and grants for every tenant table; `FORCE ROW LEVEL SECURITY`; composite
   foreign keys with `organisation_id`.
   AC: TEN-02; a test asserts `app_runtime` owns nothing and lacks `BYPASSRLS` (ADR-007).

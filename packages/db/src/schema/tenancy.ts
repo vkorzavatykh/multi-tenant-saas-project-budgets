@@ -16,9 +16,9 @@ import { currentOrganisationId, currentUserId } from './tenant-context.js';
 export const membershipRole = app.enum('membership_role', ['owner', 'admin', 'member']);
 
 /**
- * The tenant itself. A user sees the organisations they belong to, before a tenant is chosen, and the
- * current tenant. Writes are allowed only for the current tenant: creating one sets its new ID as the
- * context first. There is no DELETE grant.
+ * The tenant itself. Before a tenant is chosen, a user sees the organisations they belong to; once one
+ * is chosen, only that one. Writes are allowed only for the current tenant: creating one sets its new ID
+ * as the context first. There is no DELETE grant.
  */
 export const organisations = app.table(
   'organisations',
@@ -41,7 +41,7 @@ export const organisations = app.table(
     pgPolicy('organisations_member', {
       for: 'select',
       to: appRuntime,
-      using: sql`exists (
+      using: sql`${currentOrganisationId} is null and exists (
         select 1 from app.memberships m
         where m.organisation_id = ${table.id} and m.user_id = ${currentUserId}
       )`,
@@ -51,7 +51,7 @@ export const organisations = app.table(
 
 /**
  * A user's access to one organisation (docs/security.md §4). Before a tenant is chosen, a user sees
- * their own memberships; inside a tenant, its members. Writes are allowed only inside the tenant.
+ * their own memberships; inside a tenant, only its members. Writes are allowed only inside the tenant.
  */
 export const memberships = app.table(
   'memberships',
@@ -77,7 +77,7 @@ export const memberships = app.table(
     pgPolicy('memberships_own', {
       for: 'select',
       to: appRuntime,
-      using: sql`${table.userId} = ${currentUserId}`,
+      using: sql`${currentOrganisationId} is null and ${table.userId} = ${currentUserId}`,
     }),
   ],
 );

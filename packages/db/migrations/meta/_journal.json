@@ -22,6 +22,13 @@
       "when": 1792078040523,
       "tag": "0002_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792171789044,
+      "tag": "0003_own_rows_before_tenant",
+      "breakpoints": true
     }
   ]
 }
