@@ -83,6 +83,12 @@ Layer 1, the application (ADR-006):
    tenant is chosen, and only the members of that organisation after. Writes are allowed only inside the
    tenant.
 3. Only after a membership is found does the API set `app.organisation_id`, for this transaction only.
+4. Accepting an invitation is the one way in without a membership. The session's verified email address
+   is set as `app.user_email`, and before a tenant is chosen the `invitations_invitee` policy shows only
+   invitations addressed to it (case-insensitive). The token's hash finds the invitation; only then does
+   its organisation become the context, to add the membership and mark the invitation used, with the
+   invitation's row locked so it is used once (INV-01, INV-02). No `SECURITY DEFINER` function is
+   involved (ADR-007).
 
 Layer 2, the database:
 
@@ -172,7 +178,7 @@ Layer 3, the tests (the isolation suite, TEN-03):
 | Tenant context leaks between pooled connections | Transaction-local settings | Pool test (TEN-04) |
 | A job processes another tenant's records | Jobs run under the tenant context from the payload | TEN-05 |
 | An admin makes themselves owner, or the last owner leaves | Role rules in the API; membership changes lock the organisation's row, so two at once can't remove the last owner | ACC-02, ACC-03 |
-| An invitation is used by someone else | Verified email must match; single use; expiry; token stored as a hash | INV-01 … INV-05 |
+| An invitation is used by someone else | Verified email must match, enforced by an RLS policy on `app.user_email`; single use, with the row locked; expiry; token stored as a hash | INV-01 … INV-05 |
 | A forged webhook grants the Pro plan | Signature verification; state fetched from Stripe | BIL-02, BIL-04 |
 | A replayed webhook changes the state twice | Event IDs stored | BIL-03 |
 | Two concurrent requests exceed the plan limit | Limit checked in the transaction with a lock | BIL-05 |

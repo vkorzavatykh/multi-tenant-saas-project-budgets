@@ -24,14 +24,17 @@ export class UserInterceptor implements NestInterceptor {
   ) {}
 
   intercept(execution: ExecutionContext, next: CallHandler<unknown>): Observable<unknown> {
-    const userId = execution.switchToHttp().getRequest<{ user?: { id: string } | null }>().user?.id;
-    if (!userId) {
+    const user = execution
+      .switchToHttp()
+      .getRequest<{ user?: { id: string; email: string } | null }>().user;
+    if (!user) {
       throw new UnauthorizedException();
     }
+    const { id: userId, email: userEmail } = user;
     return from(
       this.db.transaction(async (transaction) => {
-        await setTenantContext(transaction, { userId });
-        return this.context.run({ transaction, userId }, () =>
+        await setTenantContext(transaction, { userId, userEmail });
+        return this.context.run({ transaction, userId, userEmail }, () =>
           lastValueFrom(next.handle(), { defaultValue: undefined }),
         );
       }),

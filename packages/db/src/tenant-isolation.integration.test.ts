@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createDatabase, type Transaction } from './database.js';
-import { memberships, organisations, users } from './schema/index.js';
+import { invitations, memberships, organisations, users } from './schema/index.js';
 import { setTenantContext, type TenantContext } from './tenant-transaction.js';
 
 // Everything runs as app_runtime, the role the API and the worker use (ADR-007). The queries below
@@ -139,5 +139,43 @@ describe('TEN-02 row-level security as app_runtime', () => {
 
     expect(await errorCode(addToB)).toBe('42501');
     expect(await renameB).toEqual([]);
+  });
+});
+
+describe('INV-02 invitations before a tenant is chosen', () => {
+  it('INV-02 a user sees only the invitations addressed to their own email, in any case', async () => {
+    const forUser = randomUUID();
+    const forSomeoneElse = randomUUID();
+    await inContext({ organisationId: organisationB }, async (tx) => {
+      await tx.insert(invitations).values([
+        {
+          id: forUser,
+          organisationId: organisationB,
+          email: `Invitee-${userInA}@Example.Test`,
+          role: 'member',
+          tokenHash: randomUUID(),
+          expiresAt: new Date(Date.now() + 60_000),
+          invitedBy: userInBoth,
+        },
+        {
+          id: forSomeoneElse,
+          organisationId: organisationB,
+          email: `someone-else-${userInA}@example.test`,
+          role: 'member',
+          tokenHash: randomUUID(),
+          expiresAt: new Date(Date.now() + 60_000),
+          invitedBy: userInBoth,
+        },
+      ]);
+    });
+    const user = { userId: userInA, userEmail: `invitee-${userInA}@example.test` };
+
+    const beforeTenant = await inContext(user, (tx) => tx.select().from(invitations));
+    const insideTenantA = await inContext({ ...user, organisationId: organisationA }, (tx) =>
+      tx.select().from(invitations),
+    );
+
+    expect(beforeTenant.map((invitation) => invitation.id)).toEqual([forUser]);
+    expect(insideTenantA).toEqual([]);
   });
 });

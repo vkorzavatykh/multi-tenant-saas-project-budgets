@@ -7,6 +7,8 @@ import type { Role } from './permissions.js';
 export interface UserScope {
   readonly transaction: Transaction;
   readonly userId: string;
+  /** Verified: sign-in requires it (P3-01). */
+  readonly userEmail: string;
 }
 
 /** A request or job inside one organisation. */

@@ -6,4 +6,4 @@ export * from './tenant-transaction.js';
 
 // The query helpers other packages need. Only this package depends on drizzle-orm, so every package
 // builds queries with the same instance as the tables and transactions they come from.
-export { and, eq, sql } from 'drizzle-orm';
+export { and, eq, isNull, sql } from 'drizzle-orm';

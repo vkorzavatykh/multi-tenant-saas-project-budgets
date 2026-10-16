@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { DatabaseModule } from './modules/database/database.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { MembershipsModule } from './modules/memberships/memberships.module.js';
 import { OrganisationsModule } from './modules/organisations/organisations.module.js';
 import { TenancyModule } from './modules/tenancy/tenancy.module.js';
@@ -14,6 +15,7 @@ import { TenancyModule } from './modules/tenancy/tenancy.module.js';
     HealthModule,
     OrganisationsModule,
     MembershipsModule,
+    InvitationsModule,
   ],
 })
 export class ApiModule {}

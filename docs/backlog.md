@@ -171,8 +171,13 @@ Details: [runbook.md](runbook.md) §1.
   tests; every change locks the organisation's row first, and the concurrency test fails without that
   lock (two owners demoting each other both succeed). Domain §4 now says every member may view the members
   and leave, which the matrix didn't cover.
-- [ ] **P3-06** Invitations: create, revoke, accept; email through Mailpit.
+- [x] **P3-06** Invitations: create, revoke, accept; email through Mailpit.
   AC: INV-01 … INV-05.
+  Done 2026-10-16: `/api/orgs/{id}/invitations` (list, invite, revoke; `manageMembers`) and
+  `POST /api/invitations/accept`. Migration 0004 adds `invitations` with the tenant policy and an
+  `invitations_invitee` policy on the verified email (`app.user_email`), so INV-02 holds in the database
+  too, without a second `SECURITY DEFINER` function. The email goes through Mailpit, its link to
+  `/invitations/accept?token=…` in the web app (the page is P5-01).
 - [ ] **P3-07** Audit log: write helper used inside the change's transaction; insert-only grants; read
   endpoint.
   AC: AUD-01 … AUD-03.

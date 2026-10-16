@@ -133,6 +133,10 @@ sequenceDiagram
   unfiltered query still returns that tenant's rows alone (details in [security](security.md) §4).
 - A non-member, an unknown organisation and a malformed ID all get the same 404 (TEN-01); a member
   without the permission gets 403 (ACC-01).
+- Routes outside an organisation (`@UserController`: listing and creating organisations, accepting an
+  invitation) run in a transaction with only the user set: `app.user_id` and the verified
+  `app.user_email`, which RLS uses for the user's own memberships and the invitations addressed to them
+  ([security](security.md) §4).
 - Responses for other organisations' records are 404, never 403, so they don't confirm that a record
   exists (TEN-03).
 

@@ -33,11 +33,11 @@ export class OrganisationsRepository {
 
   /** Creates an organisation with the current user as its owner. */
   async create(input: CreateOrganisationDto): Promise<OrganisationDto> {
-    const { transaction, userId } = this.context.user;
+    const { transaction, userId, userEmail } = this.context.user;
     const id = randomUUID();
     // The new organisation becomes the tenant context first: its row and the owner's membership are
     // then written through the same policies as any tenant's (docs/security.md §4).
-    await setTenantContext(transaction, { userId, organisationId: id });
+    await setTenantContext(transaction, { userId, userEmail, organisationId: id });
     try {
       const [created] = await transaction
         .insert(organisations)

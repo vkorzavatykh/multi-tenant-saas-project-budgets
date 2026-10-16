@@ -22,7 +22,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface TenantRequest {
   params: { organisationId?: string };
-  user?: { id: string } | null;
+  user?: { id: string; email: string } | null;
 }
 
 /**
@@ -42,6 +42,7 @@ export class TenantInterceptor implements NestInterceptor {
   intercept(execution: ExecutionContext, next: CallHandler<unknown>): Observable<unknown> {
     const request = execution.switchToHttp().getRequest<TenantRequest>();
     const userId = request.user?.id;
+    const userEmail = request.user?.email ?? '';
     const organisationId = request.params.organisationId ?? '';
     const permission = this.reflector.getAllAndOverride<Permission | undefined>(PERMISSION_KEY, [
       execution.getHandler(),
@@ -60,7 +61,7 @@ export class TenantInterceptor implements NestInterceptor {
 
     return from(
       this.db.transaction(async (transaction) => {
-        await setTenantContext(transaction, { userId });
+        await setTenantContext(transaction, { userId, userEmail });
         const [membership] = await transaction
           .select({ role: memberships.role })
           .from(memberships)
@@ -70,12 +71,12 @@ export class TenantInterceptor implements NestInterceptor {
         if (!membership) {
           throw new NotFoundException();
         }
-        await setTenantContext(transaction, { userId, organisationId });
+        await setTenantContext(transaction, { userId, userEmail, organisationId });
         if (!isAllowed(membership.role, permission)) {
           throw new ForbiddenException();
         }
         return this.context.run(
-          { transaction, organisationId, userId, role: membership.role },
+          { transaction, organisationId, userId, userEmail, role: membership.role },
           () => lastValueFrom(next.handle(), { defaultValue: undefined }),
         );
       }),
