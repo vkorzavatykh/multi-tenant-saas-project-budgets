@@ -39,9 +39,12 @@ flowchart LR
 
 ## 3. Identities and permissions
 
-**Users.** Email and password through Better Auth (ADR-008), with email verification and the library's
-rate limiting on sign-in and sign-up. Sessions are cookies: `HttpOnly`, `Secure` (outside local
-development), `SameSite=Lax`, first-party thanks to the single origin (ADR-009).
+**Users.** Email and password through Better Auth (ADR-008). Sign-in needs a verified email address; the
+link is sent on sign-up and is valid for one hour. The library rate-limits sign-in and sign-up per client
+IP (sign-in: 3 attempts per 10 seconds). The IP comes from `X-Forwarded-For`, which the edge must set to
+the client's address alone: nginx does so locally, and on AWS the CloudFront and ALB hops are configured
+as trusted proxies (P10-02). Sessions are cookies: `HttpOnly`, `Secure` (outside local development),
+`SameSite=Lax`, first-party thanks to the single origin (ADR-009).
 
 **Roles in an organisation.** `owner`, `admin`, `member`, with the matrix in [domain](domain.md) §4. The API
 checks the role on every endpoint (ACC-01); the UI hides actions only for convenience.

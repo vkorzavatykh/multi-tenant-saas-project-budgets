@@ -84,6 +84,21 @@ docker compose up --build         # postgres → migrate → api, worker → web
 | http://localhost:3000/api/openapi.json | The API's OpenAPI document |
 | http://localhost:8025 | Mailpit: verification and invitation emails |
 
+### Signing up before the web pages exist
+
+The sign-up and sign-in pages arrive in P5-01. Until then, use the API through the web origin; the
+verification email is in Mailpit at http://localhost:8025, and its link signs the user in.
+
+```bash
+curl -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' \
+  -X POST http://localhost:3000/api/auth/sign-up/email \
+  -d '{"email":"ada@example.test","password":"correct horse battery staple","name":"Ada"}'
+# open the link from Mailpit, then sign in:
+curl -c cookies.txt -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' \
+  -X POST http://localhost:3000/api/auth/sign-in/email \
+  -d '{"email":"ada@example.test","password":"correct horse battery staple"}'
+```
+
 ### Demo data
 
 The seed creates two fictional organisations, **Acme Studio** and **Globex Digital**, with one owner, one

@@ -8,6 +8,7 @@ import { configureApi } from './api.js';
 import { ApiModule } from './api.module.js';
 import { AUTH_SETTINGS, type AuthSettings } from './modules/auth/auth-settings.js';
 import { DATABASE_POOL } from './modules/database/database.module.js';
+import { EMAIL_SENDER, type EmailSender } from './modules/email/email-sender.js';
 import { configureWorker } from './worker.js';
 import { WorkerModule } from './worker.module.js';
 
@@ -30,6 +31,8 @@ const authSettings: AuthSettings = {
   trustedOrigins: [],
 };
 
+const noEmail: EmailSender = { send: () => Promise.resolve() };
+
 describe('health endpoints', () => {
   let app: INestApplication | undefined;
 
@@ -48,6 +51,8 @@ describe('health endpoints', () => {
       .useValue(pool)
       .overrideProvider(AUTH_SETTINGS)
       .useValue(authSettings)
+      .overrideProvider(EMAIL_SENDER)
+      .useValue(noEmail)
       .compile();
     app = configure(moduleRef.createNestApplication({ logger: false, bodyParser: false }));
     await app.listen(0, '127.0.0.1');

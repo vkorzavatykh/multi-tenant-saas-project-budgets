@@ -136,8 +136,12 @@ Details: [runbook.md](runbook.md) §1.
 
 ## Phase 3 — Identity and tenancy (M1)
 
-- [ ] **P3-01** Sign-up, sign-in, sign-out and email verification through Mailpit.
+- [x] **P3-01** Sign-up, sign-in, sign-out and email verification through Mailpit.
   AC: end-to-end sign-up → verification → sign-in.
+  Done 2026-10-16: sign-in needs a verified address; the link goes out over SMTP on sign-up. The
+  integration test runs the flow against a Mailpit container, and the same flow passes through nginx and
+  Mailpit in Compose. nginx now sends the client's IP as the only `X-Forwarded-For` value, so sign-in
+  rate limiting (429 after 3 attempts in 10 seconds) can't be dodged with a spoofed header.
 - [ ] **P3-02** Organisations: create (the creator becomes owner), list mine, switch, settings (owner).
   AC: ACC-01 tests for settings.
 - [ ] **P3-03** Tenant context: auth guard, membership check, request transaction, 404 for foreign
@@ -262,7 +266,8 @@ Details: [runbook.md](runbook.md) §1.
 - [ ] **P10-02** CDK stacks: certificate (`us-east-1`), network, data (RDS, S3 uploads, secrets),
   application (ECS cluster, API and worker services, internal ALB), edge (S3 web bucket, CloudFront with
   the VPC origin, deep-link function, response headers policy, web deployment), with snapshot and assertion
-  tests that run without AWS credentials.
+  tests that run without AWS credentials. Better Auth's `advanced.ipAddress.trustedProxies` covers the
+  CloudFront and ALB hops, so rate limiting keys on the client's IP ([security](security.md) §3).
   AC: `cdk synth` and its tests are green in `pnpm verify`.
 - [ ] **P10-03** Capture session: deploy, run the migrate and seed tasks, verify ([runbook](runbook.md) §6),
   point a Stripe test webhook at the AWS URL, capture screenshots,

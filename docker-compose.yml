@@ -59,11 +59,15 @@ services:
       # The origin the browser uses: nginx. The Vite dev server (pnpm dev) is trusted as well.
       BETTER_AUTH_URL: http://localhost:3000
       BETTER_AUTH_TRUSTED_ORIGINS: http://localhost:5173
+      # Verification and invitation emails go to Mailpit (ADR-019); read them at http://localhost:8025.
+      SMTP_URL: smtp://mailpit:1025
     ports:
       - '3001:3001'
     depends_on:
       migrate:
         condition: service_completed_successfully
+      mailpit:
+        condition: service_started
     healthcheck:
       test:
         - CMD
