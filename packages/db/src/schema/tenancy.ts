@@ -11,7 +11,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { users } from './auth.js';
 import { app, appRuntime } from './schemas.js';
-import { currentOrganisationId, currentUserId } from './tenant-context.js';
+import { currentOrganisationId, currentUserId, tenantPolicy } from './tenant-context.js';
 
 export const membershipRole = app.enum('membership_role', ['owner', 'admin', 'member']);
 
@@ -68,12 +68,7 @@ export const memberships = app.table(
   (table) => [
     primaryKey({ columns: [table.organisationId, table.userId] }),
     index('memberships_user_id_idx').on(table.userId),
-    pgPolicy('memberships_tenant', {
-      for: 'all',
-      to: appRuntime,
-      using: sql`${table.organisationId} = ${currentOrganisationId}`,
-      withCheck: sql`${table.organisationId} = ${currentOrganisationId}`,
-    }),
+    tenantPolicy('memberships', table.organisationId),
     pgPolicy('memberships_own', {
       for: 'select',
       to: appRuntime,

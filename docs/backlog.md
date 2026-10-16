@@ -156,9 +156,14 @@ Details: [runbook.md](runbook.md) §1.
   `GET /api/orgs/{id}`, which returns the organisation with the caller's role; `PATCH /api/orgs/{id}`
   changes the name, currency and time zone, for owners only. DTOs are validated and unknown fields
   rejected (class-validator). A taken slug answers 409.
-- [ ] **P3-04** RLS policies and grants for every tenant table; `FORCE ROW LEVEL SECURITY`; composite
+- [x] **P3-04** RLS policies and grants for every tenant table; `FORCE ROW LEVEL SECURITY`; composite
   foreign keys with `organisation_id`.
   AC: TEN-02; a test asserts `app_runtime` owns nothing and lacks `BYPASSRLS` (ADR-007).
+  Done 2026-10-16: the tenant tables so far (P2-06) already had all of it; this adds the guards for the
+  tables to come. `tenantPolicy()` gives every tenant table the same policy, and catalogue tests check
+  forced RLS with a tenant policy (TEN-02), foreign keys between tenant tables that include
+  `organisation_id` (with a negative control, since no such pair exists yet), and that neither role is a
+  superuser or bypasses RLS and `app_runtime` owns nothing (ADR-007).
 - [ ] **P3-05** Memberships: list, change role, remove, leave.
   AC: ACC-02, ACC-03, ACC-04.
 - [ ] **P3-06** Invitations: create, revoke, accept; email through Mailpit.

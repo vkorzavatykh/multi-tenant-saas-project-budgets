@@ -20,8 +20,10 @@ Rules for anyone changing this repository, including AI coding agents.
   runs gitleaks; never bypass it with `--no-verify`.
 - Until publication the repository is a **private** GitHub repository (ADR-022). Push only when the owner
   asks, and never change its visibility: making it public is P11-04.
-- **Tenant isolation:** every tenant table gets `organisation_id`, an RLS policy with `USING` and
-  `WITH CHECK`, forced RLS and grants for `app_runtime`, all in the same migration. Every new tenant endpoint
+- **Tenant isolation:** every tenant table gets `organisation_id`, the RLS policy from `tenantPolicy()`
+  (`USING` and `WITH CHECK`), forced RLS and grants for `app_runtime`, all in the same migration. Its
+  foreign keys to other tenant tables include `organisation_id`. Catalogue tests in `packages/db` fail
+  when any of this is missing. Every new tenant endpoint
   is added to the isolation suite; the route-coverage test enforces it.
 - Repositories use the request or job transaction from the context, never the connection pool directly.
 - Money and hours are decimals end to end; amounts cross the API as strings (ADR-011).
