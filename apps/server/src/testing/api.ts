@@ -32,9 +32,11 @@ export async function startApi(options: {
   pool: Pool;
   controllers?: Type[];
   email?: EmailSender;
+  /** Shared by two instances that must accept each other's session cookies. */
+  secret?: string;
 }): Promise<TestApi> {
   const settings: AuthSettings = {
-    secret: randomBytes(32).toString('hex'),
+    secret: options.secret ?? randomBytes(32).toString('hex'),
     baseURL: WEB_ORIGIN,
     trustedOrigins: [DEV_ORIGIN],
   };

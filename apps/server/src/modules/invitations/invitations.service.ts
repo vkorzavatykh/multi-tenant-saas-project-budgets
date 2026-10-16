@@ -7,6 +7,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditLog } from '../audit/audit-log.js';
 import { AUTH_SETTINGS, type AuthSettings } from '../auth/auth-settings.js';
 import { EMAIL_SENDER, type EmailSender } from '../email/email-sender.js';
 import { TenantContext } from '../tenancy/tenant-context.js';
@@ -44,6 +45,7 @@ export class InvitationsService {
     private readonly invitations: InvitationsRepository,
     @Inject(EMAIL_SENDER) private readonly email: EmailSender,
     @Inject(AUTH_SETTINGS) private readonly settings: AuthSettings,
+    private readonly audit: AuditLog,
   ) {}
 
   async listOpen(): Promise<InvitationDto[]> {
@@ -69,7 +71,14 @@ export class InvitationsService {
       tokenHash: hash,
       expiresAt: new Date(Date.now() + INVITATION_LIFETIME_MS),
     });
-    // Sent inside the request's transaction: if the email can't go out, the invitation isn't kept.
+    await this.audit.record({
+      action: 'invitation.sent',
+      entity: 'invitation',
+      entityId: invitation.id,
+      data: { email, role: input.role },
+    });
+    // Sent inside the request's transaction: if the email can't go out, neither the invitation nor its
+    // audit entry is kept.
     await this.sendEmail(invitation, token);
     return toDto(invitation);
   }
@@ -82,6 +91,12 @@ export class InvitationsService {
     if (invitation.acceptedAt) {
       throw new ConflictException('The invitation was already accepted');
     }
+    await this.audit.record({
+      action: 'invitation.revoked',
+      entity: 'invitation',
+      entityId: invitation.id,
+      data: { email: invitation.email },
+    });
   }
 
   /** Accepts an invitation addressed to the signed-in user (INV-01, INV-02). */
@@ -99,6 +114,13 @@ export class InvitationsService {
       throw new ConflictException('You are already a member of this organisation');
     }
     await this.invitations.accept(invitation);
+    await this.audit.record({
+      organisationId: invitation.organisationId,
+      action: 'invitation.accepted',
+      entity: 'invitation',
+      entityId: invitation.id,
+      data: { email: invitation.email, role: invitation.role },
+    });
     return { organisationId: invitation.organisationId, role: invitation.role };
   }
 

@@ -178,9 +178,14 @@ Details: [runbook.md](runbook.md) §1.
   `invitations_invitee` policy on the verified email (`app.user_email`), so INV-02 holds in the database
   too, without a second `SECURITY DEFINER` function. The email goes through Mailpit, its link to
   `/invitations/accept?token=…` in the web app (the page is P5-01).
-- [ ] **P3-07** Audit log: write helper used inside the change's transaction; insert-only grants; read
+- [x] **P3-07** Audit log: write helper used inside the change's transaction; insert-only grants; read
   endpoint.
   AC: AUD-01 … AUD-03.
+  Done 2026-10-16: migration 0005 adds `app.audit_log` (forced RLS, `SELECT, INSERT` only). `AuditLog.record()`
+  writes through the request's transaction; organisation, invitation, membership and role changes are
+  recorded. `GET /api/orgs/{id}/audit-log` (owners and admins; `limit`, `before`). The tests show that an
+  invitation whose email fails leaves neither the invitation nor its entry. Project, budget, rate, import
+  and plan changes add their entries in P4, P6 and P7.
 - [ ] **P3-08** Isolation suite: table-driven over every tenant endpoint, with organisation B's IDs used as
   a member of A.
   AC: TEN-03 green; a route-coverage test **fails when a new tenant endpoint isn't in the suite**.

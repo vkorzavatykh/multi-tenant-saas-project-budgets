@@ -16,13 +16,14 @@ import {
   OrganisationDto,
   UpdateOrganisationDto,
 } from './organisations.dto.js';
-import { OrganisationsRepository, SlugTakenError } from './organisations.repository.js';
+import { SlugTakenError } from './organisations.repository.js';
+import { OrganisationsService } from './organisations.service.js';
 
 /** The signed-in user's organisations, before one is chosen. */
 @ApiTags('organisations')
 @UserController('orgs')
 export class MyOrganisationsController {
-  constructor(private readonly organisations: OrganisationsRepository) {}
+  constructor(private readonly organisations: OrganisationsService) {}
 
   @Post()
   @ApiOperation({ summary: 'Create an organisation; the creator becomes its owner' })
@@ -51,7 +52,7 @@ export class MyOrganisationsController {
 @ApiTags('organisations')
 @TenantController()
 export class OrganisationController {
-  constructor(private readonly organisations: OrganisationsRepository) {}
+  constructor(private readonly organisations: OrganisationsService) {}
 
   @Get()
   @RequirePermission('view')

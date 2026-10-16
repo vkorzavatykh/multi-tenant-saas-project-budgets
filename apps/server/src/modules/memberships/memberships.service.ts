@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { AuditLog } from '../audit/audit-log.js';
 import type { Role } from '../tenancy/permissions.js';
 import { TenantContext } from '../tenancy/tenant-context.js';
 import { decideMembershipChange, type MembershipChange } from './membership-rules.js';
@@ -15,6 +16,7 @@ export class MembershipsService {
   constructor(
     private readonly context: TenantContext,
     private readonly memberships: MembershipsRepository,
+    private readonly audit: AuditLog,
   ) {}
 
   list(): Promise<MemberDto[]> {
@@ -31,6 +33,12 @@ export class MembershipsService {
       owners: await this.memberships.countOwners(),
     });
     await this.memberships.changeRole(userId, role);
+    await this.audit.record({
+      action: 'membership.role_changed',
+      entity: 'membership',
+      entityId: userId,
+      data: { email: target.email, from: target.role, to: role },
+    });
     return {
       userId: target.userId,
       name: target.name,
@@ -49,6 +57,12 @@ export class MembershipsService {
       owners: await this.memberships.countOwners(),
     });
     await this.memberships.remove(userId);
+    await this.audit.record({
+      action: 'membership.removed',
+      entity: 'membership',
+      entityId: userId,
+      data: { email: target.email, role: target.role },
+    });
   }
 
   /** The caller leaves the organisation (ACC-02 still applies). */
@@ -61,6 +75,12 @@ export class MembershipsService {
       owners: await this.memberships.countOwners(),
     });
     await this.memberships.remove(userId);
+    await this.audit.record({
+      action: 'membership.left',
+      entity: 'membership',
+      entityId: userId,
+      data: { role },
+    });
   }
 
   private async lockedTarget(userId: string): Promise<MemberDto> {
