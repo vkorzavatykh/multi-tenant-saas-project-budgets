@@ -1,3 +1,4 @@
+import { startContainer } from '@project-budgets/db/testing';
 import { GenericContainer, Wait } from 'testcontainers';
 import { inject } from 'vitest';
 
@@ -17,11 +18,13 @@ export async function startMailpitServer(): Promise<{
   apiUrl: string;
   stop: () => Promise<void>;
 }> {
-  const container = await new GenericContainer(MAILPIT_IMAGE)
-    .withExposedPorts(1025, 8025)
-    .withWaitStrategy(Wait.forHttp('/readyz', 8025))
-    .withStartupTimeout(60_000)
-    .start();
+  const container = await startContainer(() =>
+    new GenericContainer(MAILPIT_IMAGE)
+      .withExposedPorts(1025, 8025)
+      .withWaitStrategy(Wait.forHttp('/readyz', 8025))
+      .withStartupTimeout(60_000)
+      .start(),
+  );
   const host = container.getHost();
   return {
     smtpUrl: `smtp://${host}:${String(container.getMappedPort(1025))}`,
