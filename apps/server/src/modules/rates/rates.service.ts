@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditLog } from '../audit/audit-log.js';
 import { CatalogRepository } from '../catalog/catalog.repository.js';
+import { ValuationService } from '../valuation/valuation.service.js';
 import type { CreateRateDto, RateDto, UpdateRateDto } from './rates.dto.js';
 import { RatesRepository, SameStartDateError } from './rates.repository.js';
 
@@ -11,6 +12,7 @@ export class RatesService {
     private readonly rates: RatesRepository,
     private readonly catalog: CatalogRepository,
     private readonly audit: AuditLog,
+    private readonly valuation: ValuationService,
   ) {}
 
   async listForPerson(personId: string): Promise<RateDto[]> {
@@ -25,6 +27,7 @@ export class RatesService {
     if (projectId !== null && !(await this.catalog.findProject(projectId))) {
       throw new NotFoundException('No such project');
     }
+    await this.valuation.lock();
     const rate = await sameDateAsConflict(() =>
       this.rates.create({
         personId,
@@ -33,6 +36,8 @@ export class RatesService {
         effectiveFrom: input.effectiveFrom,
       }),
     );
+    // RATE-03: the affected projects are revalued before the request commits.
+    await this.valuation.recalculate(await this.valuation.affectedByRate(personId, projectId));
     await this.audit.record({
       action: 'rate.created',
       entity: 'rate',
@@ -43,6 +48,7 @@ export class RatesService {
   }
 
   async update(id: string, input: UpdateRateDto): Promise<RateDto> {
+    await this.valuation.lock();
     const before = found(await this.rates.find(id));
     const changes = Object.fromEntries(
       (['rate', 'effectiveFrom'] as const)
@@ -50,6 +56,9 @@ export class RatesService {
         .map((field) => [field, input[field]]),
     );
     const after = found(await sameDateAsConflict(() => this.rates.update(id, changes)));
+    await this.valuation.recalculate(
+      await this.valuation.affectedByRate(after.personId, after.projectId),
+    );
     const changed = (['rate', 'effectiveFrom'] as const).filter(
       (field) => before[field] !== after[field],
     );
@@ -71,7 +80,15 @@ export class RatesService {
   }
 
   async remove(id: string): Promise<void> {
+    await this.valuation.lock();
+    const rate = found(await this.rates.find(id));
+    // The entries valued with it become unvalued, the rate goes, and they are revalued with the
+    // rates that remain, all in this transaction (CALC-05).
+    await this.valuation.detachRate(id);
     const removed = found(await this.rates.remove(id));
+    await this.valuation.recalculate(
+      await this.valuation.affectedByRate(rate.personId, rate.projectId),
+    );
     await this.audit.record({
       action: 'rate.deleted',
       entity: 'rate',

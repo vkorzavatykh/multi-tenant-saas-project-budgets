@@ -44,6 +44,7 @@ export const rates = app.table(
       columns: [table.organisationId, table.projectId],
       foreignColumns: [projects.organisationId, projects.id],
     }),
+    unique('rates_organisation_id_id_unique').on(table.organisationId, table.id),
     // RATE-01: one rate per scope and start date. NULLS NOT DISTINCT covers default rates too.
     unique('rates_scope_effective_from_unique')
       .on(table.organisationId, table.personId, table.projectId, table.effectiveFrom)

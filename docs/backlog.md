@@ -212,9 +212,18 @@ Details: [runbook.md](runbook.md) §1.
   and fast-check property tests (no gaps or overlaps, project rate first, order independence); the API
   refuses a second rate on the same start date (RATE-01, 409) and the currency once a rate exists (409).
   Rate changes are audited; recalculating the affected projects (RATE-03) arrives with P4-03.
-- [ ] **P4-03** Valuation and totals: valuation as pure functions plus SQL; `project_totals`; recalculation
+- [x] **P4-03** Valuation and totals: valuation as pure functions plus SQL; `project_totals`; recalculation
   on rate change, synchronous for now.
   AC: CALC-01, CALC-02, CALC-03, CALC-05, CALC-06, RATE-03 (synchronous).
+  Done 2026-10-16: migration 0008 (`time_entries` with the import key, `rate_id` and `valued_amount`, which
+  are both null or both set; `project_totals`; FORCE RLS). The rules are pure functions on `big.js`
+  (exact products, rounding half up for display only) with fast-check tests against integer arithmetic;
+  `recalculateProject()` applies them in SQL in the caller's transaction, and a property test checks it
+  against the pure functions and the insertion order. Adding, changing or deleting a rate takes the
+  organisation's advisory lock and revalues the affected projects before the response; deleting one
+  unvalues its entries first. A new project starts with zero totals. Integration tests cover CALC-05 (a
+  reader never sees part of a recalculation) and concurrent rate changes; without the lock, the latter
+  fails. Entries come only from tests until the import (P6-02).
 - [ ] **P4-04** Read models: dashboard (consumed %, burn rate, runway), project details, entries with
   pagination.
   AC: CALC-04.

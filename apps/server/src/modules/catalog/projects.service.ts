@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AuditLog } from '../audit/audit-log.js';
+import { ValuationService } from '../valuation/valuation.service.js';
 import type { CreateProjectDto, ProjectDto, UpdateProjectDto } from './catalog.dto.js';
 import { CatalogRepository, DuplicateError } from './catalog.repository.js';
 
@@ -11,6 +12,7 @@ export class ProjectsService {
   constructor(
     private readonly catalog: CatalogRepository,
     private readonly audit: AuditLog,
+    private readonly valuation: ValuationService,
   ) {}
 
   list(status?: 'active' | 'archived'): Promise<ProjectDto[]> {
@@ -31,6 +33,8 @@ export class ProjectsService {
         budgetAmount: input.budgetAmount,
       }),
     );
+    // A project starts with zero totals, so its consumption reads as 0 rather than missing.
+    await this.valuation.recalculate([project.id]);
     await this.audit.record({
       action: 'project.created',
       entity: 'project',

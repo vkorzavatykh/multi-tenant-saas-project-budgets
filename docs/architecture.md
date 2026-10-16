@@ -214,7 +214,11 @@ visible, or none of it is (IMP-05, CALC-05).
 - **Migrations:** Drizzle schema → generated SQL, reviewed by hand and committed, then applied by a one-off
   `migrate` container as `app_owner` (ADR-005). RLS policies and grants live in the same migrations.
 - **Valuation is stored** (ADR-012): every time entry keeps the rate it was valued with and its
-  `valued_amount`; `project_totals` keeps the sums. Recalculation rewrites both in one transaction.
+  `valued_amount`; `project_totals` keeps the sums. Recalculation rewrites both in one transaction, in
+  SQL with `numeric` arithmetic; the pure TypeScript functions state the same rules, and a property test
+  checks that the two agree. In M1 a rate change recalculates the affected projects inside the API
+  request, after taking the same organisation advisory lock as the worker (§5); `project.recalculate`
+  takes over in M2 (P6-05).
 - **Indexes** planned from the start: the unique import key (`organisation_id`, `source`, `external_id`)
   and (`organisation_id`, `project_id`, `work_date`) for consumption and burn-rate queries. Anything beyond
   that is added only when the performance investigation shows it's needed ([P9](backlog.md#phase-9--performance-investigation-m3)).
