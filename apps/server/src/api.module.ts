@@ -7,6 +7,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { MembershipsModule } from './modules/memberships/memberships.module.js';
 import { OrganisationsModule } from './modules/organisations/organisations.module.js';
+import { RatesModule } from './modules/rates/rates.module.js';
 import { TenancyModule } from './modules/tenancy/tenancy.module.js';
 
 @Module({
@@ -20,6 +21,7 @@ import { TenancyModule } from './modules/tenancy/tenancy.module.js';
     MembershipsModule,
     InvitationsModule,
     CatalogModule,
+    RatesModule,
   ],
 })
 export class ApiModule {}

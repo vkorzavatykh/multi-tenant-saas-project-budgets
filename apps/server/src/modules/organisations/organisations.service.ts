@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { AuditLog } from '../audit/audit-log.js';
 import type {
   CreateOrganisationDto,
@@ -41,6 +41,13 @@ export class OrganisationsService {
 
   async update(changes: UpdateOrganisationDto): Promise<OrganisationDto> {
     const before = await this.organisations.current();
+    if (
+      changes.currency !== undefined &&
+      changes.currency !== before.currency &&
+      (await this.organisations.hasRates())
+    ) {
+      throw new ConflictException('The currency can’t change once the organisation has rates');
+    }
     const after = await this.organisations.update(changes);
     const changed = (['name', 'currency', 'timeZone'] as const).filter(
       (field) => before[field] !== after[field],

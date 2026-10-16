@@ -92,7 +92,7 @@ foreign keys between tenant tables include it, so a row can't reference a row of
 
 | Action | Owner | Admin | Member |
 |---|:---:|:---:|:---:|
-| View clients, projects, budgets, consumption, alerts, imports | ✓ | ✓ | ✓ |
+| View clients, projects, budgets, people and rates, consumption, alerts, imports | ✓ | ✓ | ✓ |
 | View the members and their roles; leave the organisation | ✓ | ✓ | ✓ |
 | Request an AI explanation (Pro plan) | ✓ | ✓ | ✓ |
 | Manage clients, projects, budgets, people and rates | ✓ | ✓ | — |

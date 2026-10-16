@@ -203,10 +203,15 @@ Details: [runbook.md](runbook.md) §1.
   `numeric(14,2)` with a `> 0` check and cross the API as decimal strings; JSON numbers are refused
   (ADR-011). Projects reference clients through `(organisation_id, client_id)`. Project changes are
   audited; reactivation gets the plan-limit check in P7-05. Every endpoint is in the isolation suite.
-- [ ] **P4-02** Rates: default and project rates, effective dates, the resolution function.
+- [x] **P4-02** Rates: default and project rates, effective dates, the resolution function.
   AC: RATE-01, RATE-02, RATE-04, including property-based tests.
   The organisation's currency stays changeable only until its first rate exists (domain §4); the
   settings endpoint (P3-02) gets that check here.
+  Done 2026-10-16: migration 0007 (`UNIQUE NULLS NOT DISTINCT` per scope and start date, composite keys
+  to people and projects). `resolveRate()` (RATE-02) and `isValidRate()` (RATE-04) are pure, with example
+  and fast-check property tests (no gaps or overlaps, project rate first, order independence); the API
+  refuses a second rate on the same start date (RATE-01, 409) and the currency once a rate exists (409).
+  Rate changes are audited; recalculating the affected projects (RATE-03) arrives with P4-03.
 - [ ] **P4-03** Valuation and totals: valuation as pure functions plus SQL; `project_totals`; recalculation
   on rate change, synchronous for now.
   AC: CALC-01, CALC-02, CALC-03, CALC-05, CALC-06, RATE-03 (synchronous).

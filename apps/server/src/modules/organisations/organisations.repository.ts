@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { eq, memberships, organisations, setTenantContext } from '@project-budgets/db';
+import { eq, memberships, organisations, rates, setTenantContext } from '@project-budgets/db';
 import { isUniqueViolation } from '../database/postgres-errors.js';
 import { TenantContext } from '../tenancy/tenant-context.js';
 import type {
@@ -77,6 +77,15 @@ export class OrganisationsRepository {
       throw new Error('The current organisation isn’t visible');
     }
     return { ...organisation, role };
+  }
+
+  /** Whether the organisation has any rate: from then on its currency is fixed (domain §4). */
+  async hasRates(): Promise<boolean> {
+    const rows = await this.context.current.transaction
+      .select({ id: rates.id })
+      .from(rates)
+      .limit(1);
+    return rows.length > 0;
   }
 
   async update(changes: UpdateOrganisationDto): Promise<OrganisationDto> {

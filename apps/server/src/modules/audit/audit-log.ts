@@ -5,7 +5,7 @@ import { TenantContext } from '../tenancy/tenant-context.js';
 export interface AuditEntry {
   /** What happened, as `entity.verb`: `membership.role_changed`. */
   action: string;
-  entity: 'organisation' | 'membership' | 'invitation' | 'project';
+  entity: 'organisation' | 'membership' | 'invitation' | 'project' | 'rate';
   entityId: string;
   data?: Record<string, unknown>;
   /** Defaults to the current tenant; given where a request enters its organisation itself. */

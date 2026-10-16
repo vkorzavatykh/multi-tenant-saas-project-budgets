@@ -117,6 +117,11 @@ export class CatalogRepository {
     return this.tx.select(personColumns).from(people).orderBy(people.name);
   }
 
+  async findPerson(id: string): Promise<PersonDto | undefined> {
+    const [person] = await this.tx.select(personColumns).from(people).where(eq(people.id, id));
+    return person;
+  }
+
   async createPerson(input: Omit<PersonDto, 'id'>): Promise<PersonDto> {
     const { organisationId } = this.context.current;
     try {

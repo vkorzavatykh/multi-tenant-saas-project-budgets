@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { AuditEntryDto } from './modules/audit/audit.controller.js';
 import type { ClientDto, PersonDto, ProjectDto } from './modules/catalog/catalog.dto.js';
+import type { RateDto } from './modules/rates/rates.dto.js';
 import type { InvitationDto } from './modules/invitations/invitations.dto.js';
 import type { MemberDto } from './modules/memberships/memberships.dto.js';
 import type { OrganisationDto } from './modules/organisations/organisations.dto.js';
@@ -21,6 +22,7 @@ interface Target {
   clientId: string;
   projectId: string;
   personId: string;
+  rateId: string;
   auditEntryIds: string[];
 }
 
@@ -108,6 +110,18 @@ const suite: Record<string, IsolationCase> = {
     params: (b) => ({ personId: b.personId }),
     body: { name: 'Renamed person' },
   },
+  'GET /api/orgs/:organisationId/people/:personId/rates': {
+    params: (b) => ({ personId: b.personId }),
+  },
+  'POST /api/orgs/:organisationId/people/:personId/rates': {
+    params: (b) => ({ personId: b.personId }),
+    body: { rate: '1.00', effectiveFrom: '2026-01-15' },
+  },
+  'PATCH /api/orgs/:organisationId/rates/:rateId': {
+    params: (b) => ({ rateId: b.rateId }),
+    body: { rate: '1.00' },
+  },
+  'DELETE /api/orgs/:organisationId/rates/:rateId': { params: (b) => ({ rateId: b.rateId }) },
 };
 
 const pool = new Pool({ connectionString: inject('databaseUrls').runtime });
@@ -116,6 +130,7 @@ let attacker: SignedInUser;
 let ownerOfB: SignedInUser;
 let organisationA: string;
 let projectOfA: ProjectDto;
+let personOfA: PersonDto;
 let b: Target;
 let snapshotOfB: unknown;
 
@@ -156,6 +171,7 @@ async function snapshot(): Promise<unknown> {
     clients: (await read('/clients')) as ClientDto[],
     projects: (await read('/projects')) as ProjectDto[],
     people: (await read('/people')) as PersonDto[],
+    rates: (await read(`/people/${b.personId}/rates`)) as RateDto[],
   };
 }
 
@@ -215,9 +231,15 @@ beforeAll(async () => {
       email: `person-${tag.toLowerCase()}@example.test`,
       name: `Person ${tag}`,
     });
-    return { client, project, person };
+    const rate = await post<RateDto>(`/people/${person.id}/rates`, {
+      rate: '80.00',
+      effectiveFrom: '2026-01-01',
+    });
+    return { client, project, person, rate };
   };
-  projectOfA = (await catalogue(organisationA, userA, 'A')).project;
+  const catalogueOfA = await catalogue(organisationA, userA, 'A');
+  projectOfA = catalogueOfA.project;
+  personOfA = catalogueOfA.person;
   const catalogueOfB = await catalogue(organisationB, userB, 'B');
   const auditOfB = (await (
     await api.request('GET', `/api/orgs/${organisationB}/audit-log`, { cookie: userB.cookie })
@@ -229,6 +251,7 @@ beforeAll(async () => {
     clientId: catalogueOfB.client.id,
     projectId: catalogueOfB.project.id,
     personId: catalogueOfB.person.id,
+    rateId: catalogueOfB.rate.id,
     auditEntryIds: auditOfB.map((entry) => entry.id),
   };
   snapshotOfB = await snapshot();
@@ -278,6 +301,19 @@ describe('TEN-03 isolation suite', () => {
       {
         cookie: attacker.cookie,
         body: { clientId: b.clientId },
+      },
+    );
+
+    expect(response.status).toBe(404);
+  });
+
+  it('TEN-03 a rate for A’s person can’t point at B’s project', async () => {
+    const response = await api.request(
+      'POST',
+      `/api/orgs/${organisationA}/people/${personOfA.id}/rates`,
+      {
+        cookie: attacker.cookie,
+        body: { rate: '1.00', effectiveFrom: '2026-02-01', projectId: b.projectId },
       },
     );
 

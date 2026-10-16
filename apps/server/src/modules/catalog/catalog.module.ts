@@ -7,5 +7,6 @@ import { ProjectsService } from './projects.service.js';
 @Module({
   controllers: [ClientsController, ProjectsController, PeopleController],
   providers: [CatalogRepository, ProjectsService],
+  exports: [CatalogRepository],
 })
 export class CatalogModule {}
