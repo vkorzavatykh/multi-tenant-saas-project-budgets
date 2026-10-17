@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { startApi, type TestApi } from '../../testing/api.js';
 import { createOrganisation } from '../../testing/organisations.js';
 import { type SignedInUser, signedInUser } from '../../testing/users.js';
-import type { AuditEntryDto } from '../audit/audit.controller.js';
+import type { AuditPageDto } from '../audit/audit.controller.js';
 import type { ClientDto, PersonDto, ProjectDto } from './catalog.dto.js';
 
 const pool = new Pool({ connectionString: inject('databaseUrls').runtime });
@@ -163,8 +163,8 @@ describe('projects', () => {
     await call(owner, 'POST', `${base}/projects/${project.id}/reactivate`);
 
     const log = (
-      (await call(owner, 'GET', `/api/orgs/${id}/audit-log`)).body as AuditEntryDto[]
-    ).reverse();
+      (await call(owner, 'GET', `/api/orgs/${id}/audit-log`)).body as AuditPageDto
+    ).items.reverse();
 
     // The organisation comes from the test helper, not the API, so it has no entry of its own;
     // archiving twice records one change.

@@ -19,7 +19,7 @@ import type {
   ProjectConsumptionDto,
 } from './consumption.dto.js';
 import { type ConsumptionRow, ConsumptionRepository } from './consumption.repository.js';
-import { decodeCursor, encodeCursor } from './entry-cursor.js';
+import { decodeEntryCursor, encodeEntryCursor } from './entry-cursor.js';
 
 const DEFAULT_PAGE_SIZE = 50;
 
@@ -73,7 +73,7 @@ export class ConsumptionService {
       throw new NotFoundException('No such project');
     }
     const limit = query.limit ?? DEFAULT_PAGE_SIZE;
-    const after = query.cursor === undefined ? undefined : decodeCursor(query.cursor);
+    const after = query.cursor === undefined ? undefined : decodeEntryCursor(query.cursor);
     // One more than a page, to know whether another page follows.
     const rows = await this.repository.entries(projectId, limit + 1, after);
     const page = rows.slice(0, limit);
@@ -89,7 +89,7 @@ export class ConsumptionService {
         rate: row.rate,
         valuedAmount: row.valuedAmount === null ? null : roundForDisplay(row.valuedAmount),
       })),
-      nextCursor: rows.length > limit && last ? encodeCursor(last) : null,
+      nextCursor: rows.length > limit && last ? encodeEntryCursor(last) : null,
     };
   }
 

@@ -287,9 +287,16 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
 - [ ] **P5-06** CI runs the Playwright journeys: an `e2e` job builds the images, starts the Compose stack
   with the seed and runs `pnpm test:e2e`; on failure it prints the stack's logs and keeps the traces.
   AC: the job passes on GitHub; `pnpm verify` still reads only the `verify` job.
-- [ ] **P5-07** Web page: the audit log, for owners and admins, newest first, a page at a time (`before`).
+- [x] **P5-07** Web page: the audit log, for owners and admins, newest first, a page at a time (`before`).
   Members don't get the link (ACC-01, the API refuses them anyway).
   AC: AUD-03 through the UI; a page test per role; the page is in the e2e console check.
+  Done 2026-10-17: building the page showed that paging with `before` lost entries: entries written in
+  one transaction share `created_at`, and the timestamp lost its microseconds in a JavaScript `Date`. The
+  endpoint now answers `{ items, nextCursor }` and takes an opaque `cursor` over (`created_at`, `id`), like
+  the entries list (a shared helper); a test writes five entries in one transaction and pages through them
+  two at a time (the old comparison returned two of the five). Each entry reads as a sentence
+  ("Changed project WEB-01: budget from … to …") from the data recorded at the time, with names from the
+  current lists. The invitation journey now finds its steps in the log.
 - [ ] **P5-08** Web page: organisation settings for owners: name and time zone, and the currency until the
   first rate exists (the API's 409 explained).
   AC: the domain §4 row; ACC-01 (admins and members don't get the page); page tests.

@@ -4,6 +4,7 @@ import { OrganisationLayout } from '@/components/organisation-layout';
 import { PageMessage } from '@/components/page-state';
 import { RequireSession } from '@/components/require-session';
 import { AcceptInvitationPage } from '@/pages/accept-invitation';
+import { AuditLogPage } from '@/pages/audit-log';
 import { CheckEmailPage } from '@/pages/check-email';
 import { ClientsPage } from '@/pages/clients';
 import { CreateOrganisationPage } from '@/pages/create-organisation';
@@ -50,6 +51,7 @@ export const routes: RouteObject[] = [
               { path: 'people', element: <PeoplePage /> },
               { path: 'people/:personId', element: <PersonPage /> },
               { path: 'members', element: <MembersPage /> },
+              { path: 'audit-log', element: <AuditLogPage /> },
             ],
           },
         ],

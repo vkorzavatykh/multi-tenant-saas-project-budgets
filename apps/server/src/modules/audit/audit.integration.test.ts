@@ -1,13 +1,13 @@
 // Audit log (P3-07): AUD-01 through the API, AUD-03 for reading. AUD-02 is a database test in packages/db.
 import { randomBytes } from 'node:crypto';
-import { createDatabase, eq, invitations, setTenantContext } from '@project-budgets/db';
+import { auditLog, createDatabase, eq, invitations, setTenantContext } from '@project-budgets/db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { startApi, type TestApi } from '../../testing/api.js';
 import { createOrganisation } from '../../testing/organisations.js';
 import { type SignedInUser, signedInUser } from '../../testing/users.js';
 import type { EmailMessage, EmailSender } from '../email/email-sender.js';
-import type { AuditEntryDto } from './audit.controller.js';
+import type { AuditEntryDto, AuditPageDto } from './audit.controller.js';
 
 const pool = new Pool({ connectionString: inject('databaseUrls').runtime });
 const sent: EmailMessage[] = [];
@@ -37,7 +37,7 @@ async function entries(organisationId: string, as = owner, query = ''): Promise<
   if (status !== 200) {
     throw new Error(`audit log: ${String(status)}`);
   }
-  return body as AuditEntryDto[];
+  return (body as AuditPageDto).items;
 }
 
 function tokenSentTo(email: string): string {
@@ -181,11 +181,52 @@ describe('AUD-03 reading the audit log', () => {
       await call(owner, 'PATCH', `/api/orgs/${id}`, { name });
     }
 
-    const first = await entries(id, owner, '?limit=2');
-    const next = await entries(id, owner, `?limit=2&before=${first.at(-1)?.createdAt ?? ''}`);
+    const first = (await call(owner, 'GET', `/api/orgs/${id}/audit-log?limit=2`))
+      .body as AuditPageDto;
+    const next = (
+      await call(owner, 'GET', `/api/orgs/${id}/audit-log?limit=2&cursor=${first.nextCursor ?? ''}`)
+    ).body as AuditPageDto;
 
-    expect(first.map((entry) => (entry.data.name as { to: string }).to)).toEqual(['Three', 'Two']);
-    expect(next.map((entry) => (entry.data.name as { to: string }).to)).toEqual(['One']);
+    expect(first.items.map((entry) => (entry.data.name as { to: string }).to)).toEqual([
+      'Three',
+      'Two',
+    ]);
+    expect(next.items.map((entry) => (entry.data.name as { to: string }).to)).toEqual(['One']);
+    expect(next.nextCursor).toBeNull();
     expect((await call(owner, 'GET', `/api/orgs/${id}/audit-log?limit=500`)).status).toBe(400);
+    expect((await call(owner, 'GET', `/api/orgs/${id}/audit-log?cursor=bm9wZQ`)).status).toBe(400);
+  });
+
+  it('pages through entries written in one transaction, which share a timestamp, without losing one', async () => {
+    const id = await createOrganisation(pool, [{ userId: owner.id, role: 'owner' }], 'Same time');
+    await createDatabase(pool).transaction(async (tx) => {
+      await setTenantContext(tx, { organisationId: id });
+      await tx.insert(auditLog).values(
+        ['first', 'second', 'third', 'fourth', 'fifth'].map((step) => ({
+          organisationId: id,
+          action: 'test.step',
+          entity: 'organisation',
+          entityId: id,
+          data: { step },
+        })),
+      );
+    });
+
+    const seen: string[] = [];
+    let cursor: string | null = '';
+    while (cursor !== null) {
+      const page: AuditPageDto = (
+        await call(
+          owner,
+          'GET',
+          `/api/orgs/${id}/audit-log?limit=2${cursor ? `&cursor=${cursor}` : ''}`,
+        )
+      ).body as AuditPageDto;
+      seen.push(...page.items.map((entry) => entry.id));
+      cursor = page.nextCursor;
+    }
+
+    expect(seen).toHaveLength(5);
+    expect(new Set(seen).size).toBe(5);
   });
 });

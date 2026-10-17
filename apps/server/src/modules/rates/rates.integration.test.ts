@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { startApi, type TestApi } from '../../testing/api.js';
 import { createOrganisation } from '../../testing/organisations.js';
 import { type SignedInUser, signedInUser } from '../../testing/users.js';
-import type { AuditEntryDto } from '../audit/audit.controller.js';
+import type { AuditPageDto } from '../audit/audit.controller.js';
 import type { ClientDto, PersonDto, ProjectDto } from '../catalog/catalog.dto.js';
 import type { RateDto } from './rates.dto.js';
 
@@ -203,7 +203,7 @@ describe('rates', () => {
     await call(owner, 'PATCH', `${base}/rates/${rate.id}`, { rate: '85' });
     await call(owner, 'DELETE', `${base}/rates/${rate.id}`);
 
-    const log = ((await call(owner, 'GET', `/api/orgs/${id}/audit-log`)).body as AuditEntryDto[])
+    const log = ((await call(owner, 'GET', `/api/orgs/${id}/audit-log`)).body as AuditPageDto).items
       .filter((entry) => entry.entity === 'rate')
       .reverse();
 

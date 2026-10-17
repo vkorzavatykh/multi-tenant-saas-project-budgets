@@ -45,4 +45,11 @@ test('an invitation is sent, read from Mailpit and accepted', async ({ page, bro
   await row.getByRole('button', { name: 'Remove' }).click();
   await dialog.getByRole('button', { name: 'Remove' }).click();
   await expect(row).toHaveCount(0);
+
+  // Each step is in the audit log, newest first (AUD-01, AUD-03).
+  await page.getByRole('link', { name: 'Audit log' }).click();
+  const log = page.getByRole('table');
+  await expect(log).toContainText(`Removed ${invitee} (member)`);
+  await expect(log).toContainText(`${invitee} accepted the invitation as member`);
+  await expect(log).toContainText(`Invited ${invitee} as member`);
 });

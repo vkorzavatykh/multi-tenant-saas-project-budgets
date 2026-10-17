@@ -109,3 +109,22 @@ export function personRatesQuery(organisationId: string, personId: string) {
       ),
   });
 }
+
+export const AUDIT_PAGE_SIZE = 50;
+
+export function auditQuery(organisationId: string) {
+  return infiniteQueryOptions({
+    queryKey: [...organisationKey(organisationId), 'audit-log'],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET('/api/orgs/{organisationId}/audit-log', {
+          params: {
+            path: { organisationId },
+            query: { limit: AUDIT_PAGE_SIZE, cursor: pageParam },
+          },
+        }),
+      ),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+}

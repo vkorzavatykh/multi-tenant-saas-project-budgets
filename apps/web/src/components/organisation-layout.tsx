@@ -6,7 +6,12 @@ import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { hasStatus, type Organisation } from '@/lib/api';
 import { authClient } from '@/lib/auth';
-import { organisationQuery, organisationsQuery, rememberOrganisation } from '@/lib/organisations';
+import {
+  can,
+  organisationQuery,
+  organisationsQuery,
+  rememberOrganisation,
+} from '@/lib/organisations';
 import { useSession } from '@/lib/session';
 import { ErrorAlert, PageLoading, PageMessage } from './page-state';
 
@@ -89,6 +94,9 @@ function Header({ current }: { current: Organisation | undefined }) {
             <HeaderLink to={`/orgs/${current.id}/clients`}>Clients</HeaderLink>
             <HeaderLink to={`/orgs/${current.id}/people`}>People</HeaderLink>
             <HeaderLink to={`/orgs/${current.id}/members`}>Members</HeaderLink>
+            {can(current, 'readAuditLog') && (
+              <HeaderLink to={`/orgs/${current.id}/audit-log`}>Audit log</HeaderLink>
+            )}
           </nav>
         )}
         <div className="ml-auto flex items-center gap-3 text-sm">

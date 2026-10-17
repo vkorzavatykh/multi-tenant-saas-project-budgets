@@ -4,7 +4,7 @@
 import { lockOrganisation, recalculateProject } from '@project-budgets/db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import type { AuditEntryDto } from './modules/audit/audit.controller.js';
+import type { AuditPageDto } from './modules/audit/audit.controller.js';
 import type { ClientDto, PersonDto, ProjectDto } from './modules/catalog/catalog.dto.js';
 import type { DashboardDto } from './modules/consumption/consumption.dto.js';
 import type { RateDto } from './modules/rates/rates.dto.js';
@@ -67,7 +67,7 @@ const suite: Record<string, IsolationCase> = {
   },
   'GET /api/orgs/:organisationId/audit-log': {
     rowsOf: (body, b) =>
-      (body as AuditEntryDto[])
+      (body as AuditPageDto).items
         .map((entry) => entry.id)
         .filter((id) => b.auditEntryIds.includes(id)),
   },
@@ -183,7 +183,7 @@ async function snapshot(): Promise<unknown> {
     organisation: (await read('')) as OrganisationDto,
     members: (await read('/members')) as MemberDto[],
     invitations: (await read('/invitations')) as InvitationDto[],
-    auditLog: (await read('/audit-log')) as AuditEntryDto[],
+    auditLog: ((await read('/audit-log')) as AuditPageDto).items,
     clients: (await read('/clients')) as ClientDto[],
     projects: (await read('/projects')) as ProjectDto[],
     people: (await read('/people')) as PersonDto[],
@@ -274,7 +274,7 @@ beforeAll(async () => {
   });
   const auditOfB = (await (
     await api.request('GET', `/api/orgs/${organisationB}/audit-log`, { cookie: userB.cookie })
-  ).json()) as AuditEntryDto[];
+  ).json()) as AuditPageDto;
   b = {
     organisationId: organisationB,
     member: memberOfB,
@@ -283,7 +283,7 @@ beforeAll(async () => {
     projectId: catalogueOfB.project.id,
     personId: catalogueOfB.person.id,
     rateId: catalogueOfB.rate.id,
-    auditEntryIds: auditOfB.map((entry) => entry.id),
+    auditEntryIds: auditOfB.items.map((entry) => entry.id),
   };
   snapshotOfB = await snapshot();
 });
