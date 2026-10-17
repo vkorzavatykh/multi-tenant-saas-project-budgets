@@ -6,6 +6,18 @@ import { afterEach, vi } from 'vitest';
 // runner or a parallel `pnpm verify` can take longer than a second for the first page.
 configure({ asyncUtilTimeout: 5000 });
 
+// jsdom has <dialog> without its methods. These open and close it as a browser does, minus the focus
+// trap and the inert page, which the Playwright journeys check in a real browser.
+Object.assign(HTMLDialogElement.prototype, {
+  showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  },
+  close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+    this.dispatchEvent(new Event('close'));
+  },
+});
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

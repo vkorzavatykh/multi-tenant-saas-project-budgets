@@ -293,6 +293,12 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
 - [ ] **P5-08** Web page: organisation settings for owners: name and time zone, and the currency until the
   first rate exists (the API's 409 explained).
   AC: the domain §4 row; ACC-01 (admins and members don't get the page); page tests.
+- [x] **P5-09** Confirmations in a modal `<dialog>` instead of `window.confirm`, keeping the strict CSP
+  (architecture §9).
+  AC: removing a member, leaving and deleting a rate ask in the dialog; Cancel, Escape and the backdrop
+  cancel; page tests, and a journey in a real browser (focus on Cancel, Escape).
+  Done 2026-10-17: `ConfirmProvider` at the root route and `useConfirm()`; the page tests open and close
+  the dialog through a small jsdom stand-in, and the invitation journey checks focus and Escape.
 
 ## Phase 6 — Imports, background jobs, alerts (M2)
 

@@ -279,10 +279,15 @@ The provider is OpenAI; the model is chosen at the start of M3 from the evaluati
   the web app is type-checked, so a changed API contract fails the web app's typecheck.
 - The UI hides what the user may not do from the `permissions` the API sends with each organisation,
   computed from the same matrix it enforces, so the web app keeps no copy of it (ACC-01).
-- The CSP allows styles from files only (`style-src 'self'`, [security](security.md) §5). Components that
-  inject `<style>` elements at run time, such as the scroll lock behind Radix's Dialog, Select and
-  DropdownMenu, or toast libraries, would be blocked, so the pages use native `<select>`, inline forms and
-  the browser's confirmation dialog instead.
+- The CSP allows styles from files only (`style-src 'self'`, [security](security.md) §5), and the app
+  keeps to it rather than relaxing it: `'unsafe-inline'` would let injected markup bring its own CSS, and
+  a nonce would need every HTML response rewritten at the edge. Components that inject `<style>` elements
+  at run time, such as the scroll lock behind Radix's Dialog, Select and DropdownMenu, toast libraries or
+  shadcn's chart wrapper, are therefore not used. The browser provides the same behaviour natively:
+  confirmations use the modal `<dialog>` element (`ConfirmProvider` and `useConfirm()`), choices use
+  `<select>`, and menus or popovers, when needed, the Popover API. Tailwind classes, SVG attributes and
+  React's `style` prop (set through the CSSOM) are unaffected. Any console error fails a Playwright
+  journey, so a component that breaks the policy fails CI.
 - Page tests run in jsdom with Testing Library against a fake `fetch` that records every request, so a
   test sees the exact calls a page makes to the API and to Better Auth.
 

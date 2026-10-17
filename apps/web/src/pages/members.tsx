@@ -17,6 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { api, type Organisation, type Role, type Schemas, unwrap } from '@/lib/api';
+import { useConfirm } from '@/lib/confirm';
 import { textOf } from '@/lib/forms';
 import { can, organisationsQuery, rememberOrganisation } from '@/lib/organisations';
 import { useSession } from '@/lib/session';
@@ -65,6 +66,7 @@ function Members({ organisation }: { organisation: Organisation }) {
   const organisationId = organisation.id;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const session = useSession();
   const me = session.data?.user.id;
   const members = useQuery(membersQuery(organisationId));
@@ -175,9 +177,17 @@ function Members({ organisation }: { organisation: Organisation }) {
                         size="sm"
                         disabled={leave.isPending}
                         onClick={() => {
-                          if (window.confirm(`Leave ${organisation.name}?`)) {
-                            leave.mutate();
-                          }
+                          void confirm({
+                            title: `Leave ${organisation.name}?`,
+                            description:
+                              'You lose access to its projects at once. An owner or admin can invite you again.',
+                            confirmLabel: 'Leave',
+                            destructive: true,
+                          }).then((confirmed) => {
+                            if (confirmed) {
+                              leave.mutate();
+                            }
+                          });
                         }}
                       >
                         Leave
@@ -189,11 +199,16 @@ function Members({ organisation }: { organisation: Organisation }) {
                           size="sm"
                           disabled={remove.isPending}
                           onClick={() => {
-                            if (
-                              window.confirm(`Remove ${member.name} from ${organisation.name}?`)
-                            ) {
-                              remove.mutate(member.userId);
-                            }
+                            void confirm({
+                              title: `Remove ${member.name}?`,
+                              description: `They lose access to ${organisation.name} at once.`,
+                              confirmLabel: 'Remove',
+                              destructive: true,
+                            }).then((confirmed) => {
+                              if (confirmed) {
+                                remove.mutate(member.userId);
+                              }
+                            });
                           }}
                         >
                           Remove

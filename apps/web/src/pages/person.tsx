@@ -18,6 +18,7 @@ import {
 import { api, type Organisation, type Schemas, unwrap } from '@/lib/api';
 import { organisationKey, peopleQuery, personRatesQuery, projectsQuery } from '@/lib/catalog';
 import { day, money } from '@/lib/format';
+import { useConfirm } from '@/lib/confirm';
 import { textOf } from '@/lib/forms';
 import { can } from '@/lib/organisations';
 import { RATE } from '@/lib/patterns';
@@ -66,6 +67,7 @@ export function PersonPage() {
 function Rates({ organisation, person }: { organisation: Organisation; person: Person }) {
   const organisationId = organisation.id;
   const queryClient = useQueryClient();
+  const confirm = useConfirm();
   const rates = useQuery(personRatesQuery(organisationId, person.id));
   const projects = useQuery(projectsQuery(organisationId));
   const manage = can(organisation, 'manageCatalog');
@@ -208,13 +210,17 @@ function Rates({ organisation, person }: { organisation: Organisation; person: P
                             aria-label={`Delete the ${scope} rate from ${day(rate.effectiveFrom)}`}
                             disabled={remove.isPending}
                             onClick={() => {
-                              if (
-                                window.confirm(
-                                  'Delete this rate? Its entries are revalued with the rates that remain.',
-                                )
-                              ) {
-                                remove.mutate(rate.id);
-                              }
+                              void confirm({
+                                title: 'Delete this rate?',
+                                description:
+                                  'The entries valued with it are revalued with the rates that remain.',
+                                confirmLabel: 'Delete rate',
+                                destructive: true,
+                              }).then((confirmed) => {
+                                if (confirmed) {
+                                  remove.mutate(rate.id);
+                                }
+                              });
                             }}
                           >
                             Delete

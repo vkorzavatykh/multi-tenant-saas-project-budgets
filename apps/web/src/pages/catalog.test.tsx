@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fakeApi, organisationOf, type Reply, sessionOf } from '@/test/fake-api';
 import { renderApp } from '@/test/render';
 
@@ -133,7 +133,6 @@ describe('people and rates', () => {
       }),
       'DELETE /api/orgs/org-1/rates/r-1': { status: 204 },
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderApp('/orgs/org-1/people/person-anna');
 
     await screen.findByRole('heading', { name: 'Anna' });
@@ -158,6 +157,11 @@ describe('people and rates', () => {
     await user.type(row.getByLabelText('Rate'), '82.50');
     await user.click(row.getByRole('button', { name: 'Save' }));
     await user.click(screen.getByRole('button', { name: /^Delete the Default rate/ }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Delete this rate?' })).getByRole('button', {
+        name: 'Delete rate',
+      }),
+    );
 
     expect(api.sent('POST', '/api/orgs/org-1/people/person-anna/rates')).toEqual([
       { rate: '85', effectiveFrom: '2026-04-01', projectId: null },

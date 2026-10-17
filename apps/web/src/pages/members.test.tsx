@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { fakeApi, organisationOf, type Reply, sessionOf } from '@/test/fake-api';
 import { renderApp } from '@/test/render';
 
@@ -77,7 +77,6 @@ describe('members', () => {
       'PATCH /api/orgs/org-1/members/u-mira': { body: { ...members[2], role: 'admin' } },
       'DELETE /api/orgs/org-1/members/u-mira': { status: 204 },
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user } = renderApp('/orgs/org-1/members');
 
     await screen.findByText('Mira');
@@ -92,6 +91,8 @@ describe('members', () => {
 
     await user.selectOptions(miraRole, 'admin');
     await user.click(rowOf('Mira').getByRole('button', { name: 'Remove' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Remove Mira?' }));
+    await user.click(dialog.getByRole('button', { name: 'Remove' }));
 
     expect(api.sent('PATCH', '/api/orgs/org-1/members/u-mira')).toEqual([{ role: 'admin' }]);
     expect(
@@ -149,14 +150,42 @@ describe('members', () => {
         return { status: 204 };
       },
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const { user, location } = renderApp('/orgs/org-1/members');
 
     await user.click(await screen.findByRole('button', { name: 'Leave' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Leave Acme Studio?' })).getByRole('button', {
+        name: 'Leave',
+      }),
+    );
 
     await screen.findByRole('heading', { name: 'Create an organisation' });
     expect(location()).toBe('/orgs/new');
     expect(api.requests.filter((r) => r.path === '/api/orgs/org-1/membership')).toHaveLength(1);
+  });
+});
+
+describe('confirmation', () => {
+  it('cancelling, by button or by Escape, keeps the member and sends nothing', async () => {
+    const api = setUp('owner');
+    const { user } = renderApp('/orgs/org-1/members');
+
+    await screen.findByText('Mira');
+    await user.click(rowOf('Mira').getByRole('button', { name: 'Remove' }));
+    const dialog = screen.getByRole('dialog', { name: 'Remove Mira?' });
+    expect(dialog).toHaveAccessibleDescription('They lose access to Acme Studio at once.');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(rowOf('Mira').getByRole('button', { name: 'Remove' }));
+    // What the browser does on Escape: a cancel event on the dialog.
+    screen.getByRole('dialog').dispatchEvent(new Event('cancel', { cancelable: true }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    expect(api.requests.filter((r) => r.method === 'DELETE')).toEqual([]);
+    expect(screen.getByText('Mira')).toBeInTheDocument();
   });
 });
 

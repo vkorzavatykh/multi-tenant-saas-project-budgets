@@ -1,4 +1,5 @@
-import type { RouteObject } from 'react-router';
+import { Outlet, type RouteObject } from 'react-router';
+import { ConfirmProvider } from '@/components/confirm-dialog';
 import { OrganisationLayout } from '@/components/organisation-layout';
 import { PageMessage } from '@/components/page-state';
 import { RequireSession } from '@/components/require-session';
@@ -20,6 +21,11 @@ import { SignUpPage } from '@/pages/sign-up';
 /** The pages (architecture §9). Every path also works as a deep link: the edge serves index.html. */
 export const routes: RouteObject[] = [
   {
+    element: (
+      <ConfirmProvider>
+        <Outlet />
+      </ConfirmProvider>
+    ),
     errorElement: (
       <PageMessage title="Something went wrong">Reload the page to try again.</PageMessage>
     ),

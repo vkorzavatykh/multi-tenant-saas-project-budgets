@@ -35,7 +35,14 @@ test('an invitation is sent, read from Mailpit and accepted', async ({ page, bro
   await page.reload();
   const row = page.getByRole('row').filter({ hasText: invitee });
   await expect(row).toContainText('member');
-  page.once('dialog', (dialog) => void dialog.accept());
+  // The confirmation is the page's own modal <dialog>: focus starts on Cancel and Escape cancels.
   await row.getByRole('button', { name: 'Remove' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Remove Ellis Example?' });
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(row).toHaveCount(1);
+  await row.getByRole('button', { name: 'Remove' }).click();
+  await dialog.getByRole('button', { name: 'Remove' }).click();
   await expect(row).toHaveCount(0);
 });
