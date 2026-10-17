@@ -9,6 +9,14 @@ export class SubscriptionDto {
 
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   currentPeriodEnd!: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'When a cancelled subscription ends; null while it renews',
+  })
+  cancelAt!: string | null;
 }
 
 export class BillingDto {

@@ -4,10 +4,25 @@ import { ErrorAlert } from '@/components/page-state';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import type { Organisation } from '@/lib/api';
+import type { Organisation, Schemas } from '@/lib/api';
 import { billingQuery, leaveFor, statusLabel, stripePage } from '@/lib/billing';
 
-const periodEnd = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const date = (value: string) => dateFormat.format(new Date(value));
+
+function subscriptionSentence(subscription: Schemas['SubscriptionDto']): string {
+  const status = `The Pro subscription is ${statusLabel(subscription.status)}`;
+  if (subscription.status === 'canceled' || subscription.status === 'incomplete_expired') {
+    return `${status}.`;
+  }
+  if (subscription.cancelAt) {
+    return `${status}; it was cancelled and ends on ${date(subscription.cancelAt)}.`;
+  }
+  if (subscription.currentPeriodEnd) {
+    return `${status}; the current period ends on ${date(subscription.currentPeriodEnd)}.`;
+  }
+  return `${status}.`;
+}
 
 /** The subscription, with checkout and the billing portal, both hosted by Stripe (owners only, BIL-07). */
 export function BillingCard({ organisation }: { organisation: Organisation }) {
@@ -47,11 +62,7 @@ export function BillingCard({ organisation }: { organisation: Organisation }) {
           <>
             <p className="text-sm">
               {subscription
-                ? `The Pro subscription is ${statusLabel(subscription.status)}${
-                    subscription.currentPeriodEnd
-                      ? `; the current period ends on ${periodEnd.format(new Date(subscription.currentPeriodEnd))}`
-                      : ''
-                  }.`
+                ? subscriptionSentence(subscription)
                 : 'No subscription: the organisation is on the free plan.'}
             </p>
             {returnedFromCheckout && !subscription && (

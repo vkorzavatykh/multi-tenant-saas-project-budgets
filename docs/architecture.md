@@ -268,6 +268,13 @@ sequenceDiagram
   as does a subscription that hasn't ended (BIL-07).
 - Without `STRIPE_SECRET_KEY` the API starts with billing switched off: the billing endpoints answer
   503 and everything else works, as in CI.
+- The worker resolves the organisation through `app.organisation_for_stripe_customer()`, then works in
+  one transaction under the tenant context and the billing lock: it claims the event (`processed_at`, so a
+  second job for it does nothing, BIL-03), lists the customer's subscriptions from Stripe, takes the newest
+  that hasn't ended, checks that its metadata names the same organisation, stores status, period end and
+  scheduled cancellation, writes `subscription.changed` to the audit log if anything changed (actor: none)
+  and completes the job. Fetching under the lock that checkout also takes means a state fetched earlier
+  can't overwrite one fetched later.
 - The webhook handler only verifies, stores and enqueues, so Stripe gets a quick 200. It keeps the
   events that can change a subscription (`checkout.session.completed`, `customer.subscription.*`,
   `invoice.paid`, `invoice.payment_failed`) and acknowledges the rest without storing them. The job

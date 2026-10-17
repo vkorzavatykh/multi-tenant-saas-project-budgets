@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { eq, organisations, sql, subscriptions } from '@project-budgets/db';
+import { eq, lockBilling, organisations, subscriptions } from '@project-budgets/db';
 import { TenantContext } from '../tenancy/tenant-context.js';
 
 export type SubscriptionRow = typeof subscriptions.$inferSelect;
@@ -15,12 +15,10 @@ export class BillingRepository {
 
   /**
    * Takes the organisation's billing lock until the transaction ends, so two checkouts started at once
-   * can't both create a customer or both open a session (BIL-07). Imports don't wait for it.
+   * can't both create a customer or both open a session (BIL-07).
    */
-  async lock(): Promise<void> {
-    await this.tx.execute(
-      sql`select pg_advisory_xact_lock(hashtextextended(${`billing:${this.context.current.organisationId}`}, 0))`,
-    );
+  lock(): Promise<void> {
+    return lockBilling(this.tx, this.context.current.organisationId);
   }
 
   async get(): Promise<SubscriptionRow | undefined> {

@@ -111,7 +111,34 @@ describe('describeEntry', () => {
     );
   });
 
+  it('describes the subscription changes Stripe made', () => {
+    const change = (data: Record<string, unknown>) =>
+      entry('subscription.changed', {
+        previousStatus: 'active',
+        status: 'active',
+        currentPeriodEnd: '2026-11-17T10:00:00.000Z',
+        previousPeriodEnd: '2026-11-17T10:00:00.000Z',
+        cancelAt: null,
+        previousCancelAt: null,
+        ...data,
+      });
+
+    expect(change({ previousStatus: null })).toBe('Stripe: the Pro subscription started, active');
+    expect(change({ status: 'past_due' })).toBe(
+      'Stripe: the subscription is now payment overdue (was active)',
+    );
+    expect(change({ cancelAt: '2026-11-17T10:00:00.000Z' })).toBe(
+      shown(`Stripe: the subscription was cancelled; it ends on ${day('2026-11-17')}`),
+    );
+    expect(change({ previousCancelAt: '2026-11-17T10:00:00.000Z' })).toBe(
+      'Stripe: the subscription’s cancellation was withdrawn',
+    );
+    expect(change({ currentPeriodEnd: '2026-12-17T10:00:00.000Z' })).toBe(
+      shown(`Stripe: the subscription renewed; the period now ends on ${day('2026-12-17')}`),
+    );
+  });
+
   it('shows an action it doesn’t know by its name', () => {
-    expect(entry('billing.subscription_updated', {})).toBe('billing.subscription_updated');
+    expect(entry('project.exported', {})).toBe('project.exported');
   });
 });

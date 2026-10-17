@@ -1,5 +1,6 @@
-import { text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { app } from './schemas.js';
+import { sql } from 'drizzle-orm';
+import { pgPolicy, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { app, appOwner } from './schemas.js';
 import { organisations } from './tenancy.js';
 import { tenantPolicy } from './tenant-context.js';
 
@@ -24,10 +25,21 @@ export const subscriptions = app.table(
     // treats any status but active and past_due as the free plan.
     status: text(),
     currentPeriodEnd: timestamp('current_period_end', { withTimezone: true }),
+    // When a cancelled subscription ends; null while it renews.
+    cancelAt: timestamp('cancel_at', { withTimezone: true }),
     syncedAt: timestamp('synced_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (table) => [tenantPolicy('subscriptions', table.organisationId)],
+  (table) => [
+    tenantPolicy('subscriptions', table.organisationId),
+    // For app.organisation_for_stripe_customer() only: the SECURITY DEFINER function runs as app_owner,
+    // which FORCE ROW LEVEL SECURITY holds to the policies as well (ADR-007, migration 0016).
+    pgPolicy('subscriptions_customer_lookup', {
+      for: 'select',
+      to: appOwner,
+      using: sql`true`,
+    }),
+  ],
 );
 
 /**

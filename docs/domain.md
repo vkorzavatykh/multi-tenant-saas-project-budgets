@@ -78,7 +78,7 @@ erDiagram
 | `import_row_errors` | yes | `import_id`, `row_number`, `code`, `message` |
 | `project_totals` | yes | `project_id` (PK), `consumed_amount`, `consumed_hours`, `unvalued_hours`, `calculated_at` |
 | `alerts` | yes | `project_id`, `threshold`, `raised_at`, `resolved_at`, `acknowledged_by`, `acknowledged_at` |
-| `subscriptions` | yes | PK `organisation_id` (one per organisation, BIL-07), `stripe_customer_id` (unique), `checkout_session_id`, `stripe_subscription_id`, `status`, `current_period_end`, `synced_at` |
+| `subscriptions` | yes | PK `organisation_id` (one per organisation, BIL-07), `stripe_customer_id` (unique), `checkout_session_id`, `stripe_subscription_id`, `status`, `current_period_end`, `cancel_at`, `synced_at` |
 | `stripe_events` | — (resolved to a tenant during processing) | `id` (Stripe event ID, PK), `type`, `received_at`, `processed_at` |
 | `ai_explanations` | yes | `project_id`, `facts_hash`, `explanation` (JSON), `provider`, `model`, `cost`, `created_at` |
 | `ai_usage` | yes | PK (`organisation_id`, `month`), `explanations_count` |

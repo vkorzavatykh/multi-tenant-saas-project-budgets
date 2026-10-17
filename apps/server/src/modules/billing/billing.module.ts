@@ -3,6 +3,7 @@ import { AuthSettingsModule } from '../auth/auth-settings.js';
 import { BillingController } from './billing.controller.js';
 import { BillingRepository } from './billing.repository.js';
 import { BillingService } from './billing.service.js';
+import { StripeEventWorker } from './stripe-event.worker.js';
 import { StripeWebhookController } from './stripe-webhook.controller.js';
 import { StripeWebhooks } from './stripe-webhooks.js';
 
@@ -16,3 +17,7 @@ import { StripeWebhooks } from './stripe-webhooks.js';
   providers: [BillingRepository, BillingService, StripeWebhooks],
 })
 export class BillingModule {}
+
+/** The worker's part: applying Stripe's events to the organisations' subscriptions (BIL-02). */
+@Module({ providers: [StripeEventWorker] })
+export class BillingWorkerModule {}

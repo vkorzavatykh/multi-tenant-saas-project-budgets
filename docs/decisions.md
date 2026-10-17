@@ -133,6 +133,10 @@
   problem for every job.
 - **Consequences.** `FORCE ROW LEVEL SECURITY` is set on tenant tables as well, so the rules apply even if
   ownership changes by mistake. A test asserts that `app_runtime` has neither ownership nor `BYPASSRLS`.
+  The function (`app.organisation_for_stripe_customer`, migration 0016) runs as `app_owner`, which FORCE
+  holds to the policies too, so `subscriptions` has one read-only policy for `app_owner`; the function's
+  `search_path` is fixed and only `app_runtime` may execute it. A test asserts it is the only `SECURITY
+  DEFINER` function in the database.
 
 ### ADR-008 — Better Auth for identity, our own tables for tenancy
 

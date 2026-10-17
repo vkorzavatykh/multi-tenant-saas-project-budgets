@@ -440,9 +440,22 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   missing, foreign, malformed or expired signature, a body changed after signing and a re-serialised
   one; 503 without the secret. Negative control: verifying the re-serialised body fails the valid
   deliveries. The live check with `stripe listen` comes with P7-04, which processes the events.
-- [ ] **P7-04** `billing.stripe-event`: resolve the tenant through the `SECURITY DEFINER` function, fetch the
+- [x] **P7-04** `billing.stripe-event`: resolve the tenant through the `SECURITY DEFINER` function, fetch the
   subscription from Stripe, upsert, audit.
   AC: BIL-02 with recorded fixtures for a replay and for out-of-order delivery.
+  Done 2026-10-17: migration 0016 adds `app.organisation_for_stripe_customer()` (with a read-only
+  `app_owner` policy, since FORCE applies to the owner) and `subscriptions.cancel_at`. The worker claims
+  the event, fetches the customer's subscriptions under the billing lock, cross-checks the metadata,
+  stores and audits changes. Fixtures: a real test-mode life (subscribe, renew, failed payment, cancel on
+  a test clock) recorded by `scripts/record-stripe-fixtures.ts`, sanitised. Tests deliver it through the
+  webhook in order (stored state matches Stripe after each step; four audited changes), backwards (ends
+  canceled, one change), with a late unseen event (stays canceled) and as a replay (no new job; a forced
+  second job skips without asking Stripe); the lock test changes Stripe's state while the worker waits
+  and gets the later state. Negative controls: without the lock, or without the `processed_at IS NULL`
+  claim, a test fails. A database test pins the function as the only `SECURITY DEFINER` one. Live through
+  nginx with `stripe listen` (which now needs `--events`, runbook §4): a test-mode subscription for the
+  demo organisation was stored `active` and audited, its cancellation `canceled`; three events stored
+  and processed.
 - [ ] **P7-05** Entitlements: effective plan, limit check with a lock on create and reactivate, downgrade
   behaviour, UI messages.
   AC: BIL-01, BIL-05, BIL-06.

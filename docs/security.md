@@ -147,7 +147,11 @@ Layer 3, the tests (the isolation suite, TEN-03):
   parser keeps a copy of the bytes as received for this; verifying a re-serialised body would fail.
 - Events are stored by ID with `ON CONFLICT DO NOTHING`, so a replay is acknowledged and ignored (BIL-03).
   Only events that can change a subscription are stored, and live-mode events never are.
-- The worker fetches the subscription from Stripe rather than trusting the payload (BIL-02).
+- The worker fetches the subscription from Stripe rather than trusting the payload (BIL-02), and applies it
+  only if the subscription's metadata names the organisation its customer belongs to.
+- The recorded events the tests replay are committed, so the recorder replaces every Stripe ID with a
+  placeholder, drops personal and account fields, and refuses to write if any part of the account ID
+  remains (Stripe builds object IDs from it).
 - The Stripe customer ID → organisation mapping is set when the owner starts checkout, and the
   organisation ID is also kept in Stripe metadata as a cross-check.
 

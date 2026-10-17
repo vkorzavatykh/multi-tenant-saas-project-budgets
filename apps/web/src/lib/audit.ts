@@ -1,4 +1,5 @@
 import type { Schemas } from './api';
+import { statusLabel } from './billing';
 import { day, money } from './format';
 
 type AuditEntry = Schemas['AuditEntryDto'];
@@ -106,9 +107,34 @@ export function describeEntry(entry: AuditEntry, names: AuditNames, currency: st
       }`;
     case 'import.uploaded':
       return `Uploaded ${text(data.fileName)} (${String(data.rowCount)} rows, source ${text(data.source)})`;
+    case 'subscription.changed':
+      return subscriptionChange(data);
     case 'rate.deleted':
       return `Deleted ${rateOwner()} of ${value('rate', data.rate)} from ${value('effectiveFrom', data.effectiveFrom)}`;
     default:
       return entry.action;
   }
+}
+
+/** A change Stripe made to the subscription, as the billing worker recorded it (BIL-02). */
+function subscriptionChange(data: Record<string, unknown>): string {
+  const status = text(data.status);
+  const previous = text(data.previousStatus);
+  const on = (value: unknown) => day(text(value).slice(0, 10));
+  if (!previous) {
+    return `Stripe: the Pro subscription started, ${statusLabel(status)}`;
+  }
+  if (status !== previous) {
+    return `Stripe: the subscription is now ${statusLabel(status)} (was ${statusLabel(previous)})`;
+  }
+  if (text(data.cancelAt) && !text(data.previousCancelAt)) {
+    return `Stripe: the subscription was cancelled; it ends on ${on(data.cancelAt)}`;
+  }
+  if (!text(data.cancelAt) && text(data.previousCancelAt)) {
+    return 'Stripe: the subscription’s cancellation was withdrawn';
+  }
+  if (text(data.currentPeriodEnd) && data.currentPeriodEnd !== data.previousPeriodEnd) {
+    return `Stripe: the subscription renewed; the period now ends on ${on(data.currentPeriodEnd)}`;
+  }
+  return 'Stripe: the subscription changed';
 }

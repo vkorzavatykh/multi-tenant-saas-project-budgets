@@ -126,7 +126,11 @@ describe('plan and billing', () => {
       'GET /api/orgs/org-1/billing': {
         body: {
           configured: true,
-          subscription: { status: 'past_due', currentPeriodEnd: '2026-11-17T10:00:00.000Z' },
+          subscription: {
+            status: 'past_due',
+            currentPeriodEnd: '2026-11-17T10:00:00.000Z',
+            cancelAt: null,
+          },
           checkoutAvailable: false,
           portalAvailable: true,
         },
@@ -150,6 +154,28 @@ describe('plan and billing', () => {
     });
   });
 
+  it('says when a cancelled subscription ends', async () => {
+    setUp('owner', undefined, {
+      'GET /api/orgs/org-1/billing': {
+        body: {
+          configured: true,
+          subscription: {
+            status: 'active',
+            currentPeriodEnd: '2026-11-17T10:00:00.000Z',
+            cancelAt: '2026-11-17T10:00:00.000Z',
+          },
+          checkoutAvailable: false,
+          portalAvailable: true,
+        },
+      },
+    });
+    renderApp('/orgs/org-1/settings');
+
+    expect(
+      await screen.findByText(/The Pro subscription is active; it was cancelled and ends on/),
+    ).toBeInTheDocument();
+  });
+
   it('back from checkout, says the subscription is being confirmed until it shows', async () => {
     let confirmed = false;
     setUp('owner', undefined, {
@@ -157,7 +183,7 @@ describe('plan and billing', () => {
         body: confirmed
           ? {
               configured: true,
-              subscription: { status: 'active', currentPeriodEnd: null },
+              subscription: { status: 'active', currentPeriodEnd: null, cancelAt: null },
               checkoutAvailable: false,
               portalAvailable: true,
             }

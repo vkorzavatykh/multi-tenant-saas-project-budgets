@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Pool } from 'pg';
+import type Stripe from 'stripe';
+import { STRIPE } from '../modules/billing/stripe.module.js';
 import { DATABASE_POOL } from '../modules/database/database.module.js';
 import { JobQueues } from '../modules/jobs/jobs.js';
 import { FileStorage } from '../modules/storage/file-storage.js';
@@ -23,6 +25,8 @@ export async function startWorker(options: {
   databaseUrl: string;
   storage: FileStorage;
   queues: JobQueues;
+  /** A client of a fake Stripe (testing/stripe.ts); without it, Stripe events aren't worked. */
+  stripe?: Stripe;
 }): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({ imports: [WorkerModule] })
     .overrideProvider(DATABASE_POOL)
@@ -31,6 +35,8 @@ export async function startWorker(options: {
     .useValue(options.storage)
     .overrideProvider(JobQueues)
     .useValue(options.queues)
+    .overrideProvider(STRIPE)
+    .useValue(options.stripe ?? null)
     .compile();
   const app = moduleRef.createNestApplication({ logger: false });
   // init() runs the lifecycle hooks: pg-boss starts and the import worker begins polling.

@@ -171,11 +171,19 @@ same), and remove it afterwards with `docker compose -p project-budgets-fresh do
 ## 4. Billing locally (M2)
 
 ```bash
-pnpm stripe:setup                                          # the catalogue in test mode; safe to rerun
-stripe login
-stripe listen --forward-to localhost:3000/api/billing/webhook
-# copy the printed signing secret into STRIPE_WEBHOOK_SECRET in .env and restart the api service
+pnpm stripe:setup                      # the catalogue in test mode; safe to rerun
+stripe login                           # or export STRIPE_API_KEY with the test-mode secret key
+stripe listen --print-secret           # put it into STRIPE_WEBHOOK_SECRET in .env, then:
+docker compose up --detach api worker  # both read the key; the api also the webhook secret
+stripe listen --forward-to localhost:3000/api/billing/webhook \
+  --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,customer.subscription.paused,customer.subscription.resumed,invoice.paid,invoice.payment_failed
 ```
+
+The CLI's signing secret stays the same for the account and the machine, so `.env` keeps working across
+`stripe listen` sessions. Stripe CLI 1.53 refuses to forward without `--events`; the list is the events
+the webhook keeps (architecture §7). The CLI renders events in the account's default API version, which
+can be older than the SDK's: the webhook only reads the customer from an event, and the worker fetches
+the subscription with the SDK's version.
 
 - **`pnpm stripe:setup`** builds the server and runs with `STRIPE_SECRET_KEY` from `.env`; it refuses
   anything but a test-mode key. It creates what's missing and prints, for each object, `created` or
@@ -200,6 +208,13 @@ stripe listen --forward-to localhost:3000/api/billing/webhook
   customer attached to it, then advance the clock past the renewal date, switch to a failing test card and
   advance again, then cancel. After each step, confirm the effective plan in the app (BIL-01) and the audit
   log entry. Results are recorded here during [P7-06](backlog.md#phase-7--billing-m2).
+- **Recorded fixtures:** the billing worker's tests replay a subscription's recorded life
+  (`apps/server/src/modules/billing/fixtures/subscription-lifecycle.json`). To record it again:
+  `node --env-file=.env apps/server/scripts/record-stripe-fixtures.ts` (about a minute). It subscribes a
+  customer on a test clock, renews, fails a payment and cancels, keeps each step's events and the
+  subscription after it, replaces every Stripe ID with a placeholder, drops personal and account
+  fields, refuses to write if any part of the account ID is left, and deletes the test clock with its
+  objects.
 - **Replay:** `stripe events resend <event_id>` — the API acknowledges it, logs that it was received
   before and doesn't enqueue it again; nothing changes (BIL-03).
 - **Unprocessed events:** `SELECT id, type, received_at FROM app.stripe_events WHERE processed_at IS NULL

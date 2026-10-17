@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { BillingWorkerModule } from './modules/billing/billing.module.js';
+import { StripeModule } from './modules/billing/stripe.module.js';
 import { DatabaseModule } from './modules/database/database.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { ImportWorkerModule } from './modules/imports/imports.module.js';
@@ -15,6 +17,8 @@ import { RecalculateWorkerModule } from './modules/valuation/valuation.module.js
     JobsModule.forRoot({ supervise: true }),
     ImportWorkerModule,
     RecalculateWorkerModule,
+    StripeModule,
+    BillingWorkerModule,
   ],
 })
 export class WorkerModule {}

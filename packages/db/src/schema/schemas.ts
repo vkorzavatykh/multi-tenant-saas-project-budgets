@@ -14,3 +14,6 @@ export const pgboss = pgSchema('pgboss');
  * (docker/initdb/10-roles.sh), not by migrations: app_owner can't create roles.
  */
 export const appRuntime = pgRole('app_runtime').existing();
+
+/** The role that owns the schema and runs the migrations, created by the same init script (ADR-007). */
+export const appOwner = pgRole('app_owner').existing();

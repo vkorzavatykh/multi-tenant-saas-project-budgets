@@ -29,7 +29,11 @@ export class BillingService {
       configured: this.stripe !== null,
       subscription:
         row?.stripeSubscriptionId && row.status
-          ? { status: row.status, currentPeriodEnd: row.currentPeriodEnd?.toISOString() ?? null }
+          ? {
+              status: row.status,
+              currentPeriodEnd: row.currentPeriodEnd?.toISOString() ?? null,
+              cancelAt: row.cancelAt?.toISOString() ?? null,
+            }
           : null,
       checkoutAvailable: !row || !hasLiveSubscription(row),
       portalAvailable: row !== undefined,
