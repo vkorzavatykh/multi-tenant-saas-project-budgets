@@ -391,7 +391,14 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   alert stays open), both in the isolation suite, where organisation B now has an open alert. The
   dashboard lists the open alerts of active projects, with a warning when hours have no rate (ALR-03) and
   Acknowledge for those allowed. A live rate change on Compose raised SHOP-10's 75% alert.
-- [ ] **P6-07** Web: imports page (upload, history, row errors), alerts, recalculating badge.
+- [x] **P6-07** Web: imports page (upload, history, row errors), alerts, recalculating badge.
+  Done 2026-10-17 (the alerts list and the recalculating badge came with P6-06 and P6-05): an Imports page
+  with the upload (owners and admins; the file goes as text/csv whatever the browser labelled it) and the
+  history, polled while an import is queued or running; an import's page with its outcome or failure, the
+  rejected rows by number and code, and the download through the API. A journey uploads a file in the
+  browser, labelled as Excel labels a CSV, and follows it to done with its rejected row and the download.
+  The journeys now sign in Alice and Gary once and reuse the sessions: four journeys signing in at once
+  went over Better Auth's three sign-ins per ten seconds.
 - [ ] **P6-08** Dead letters: a job that always fails ends in the dead letter queue after its retries.
   AC: visible through the runbook query ([runbook](runbook.md) §5).
 

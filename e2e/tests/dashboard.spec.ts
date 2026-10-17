@@ -1,4 +1,4 @@
-import { demoPassword, expect, signIn, test } from './support.js';
+import { demoPassword, expect, GARY, signIn, test } from './support.js';
 
 // The figures the seed's integration test asserts for WEB-01 (runbook §3).
 test('a seeded owner signs in and the dashboard shows the expected consumption', async ({
@@ -34,20 +34,23 @@ test('a seeded owner signs in and the dashboard shows the expected consumption',
   await expect(page.getByText('The currency can’t change any more')).toBeVisible();
 });
 
-test('the Globex Digital owner sees none of Acme Studio’s data (TEN-03)', async ({ page }) => {
-  await signIn(page, 'gary.brandt@globex-digital.test', demoPassword());
+test.describe('as the Globex Digital owner', () => {
+  test.use({ storageState: GARY });
 
-  await expect(page.getByRole('heading', { name: 'Globex Digital' })).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: 'SHOP-10' })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Organisation' }).locator('option')).toHaveText([
-    'Globex Digital',
-    'New organisation…',
-  ]);
-  // Every page of the organisation, as its dashboard's path starts them all.
-  const dashboard = new URL(page.url()).pathname;
-  for (const path of ['', '/projects?status=all', '/clients', '/people']) {
-    await page.goto(`${dashboard}${path}`);
-    await expect(page.getByRole('main')).toBeVisible();
-    await expect(page.getByRole('main')).not.toContainText(/Acme|WEB-01|Bluefin|Anna Berg/);
-  }
+  test('the Globex Digital owner sees none of Acme Studio’s data (TEN-03)', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.getByRole('heading', { name: 'Globex Digital' })).toBeVisible();
+    await expect(page.getByRole('row').filter({ hasText: 'SHOP-10' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Organisation' }).locator('option')).toHaveText(
+      ['Globex Digital', 'New organisation…'],
+    );
+    // Every page of the organisation, as its dashboard's path starts them all.
+    const dashboard = new URL(page.url()).pathname;
+    for (const path of ['', '/projects?status=all', '/clients', '/people']) {
+      await page.goto(`${dashboard}${path}`);
+      await expect(page.getByRole('main')).toBeVisible();
+      await expect(page.getByRole('main')).not.toContainText(/Acme|WEB-01|Bluefin|Anna Berg/);
+    }
+  });
 });

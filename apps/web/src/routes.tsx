@@ -10,6 +10,8 @@ import { ClientsPage } from '@/pages/clients';
 import { CreateOrganisationPage } from '@/pages/create-organisation';
 import { DashboardPage } from '@/pages/dashboard';
 import { HomePage } from '@/pages/home';
+import { ImportPage } from '@/pages/import';
+import { ImportsPage } from '@/pages/imports';
 import { MembersPage } from '@/pages/members';
 import { NotFoundPage } from '@/pages/not-found';
 import { PeoplePage } from '@/pages/people';
@@ -51,6 +53,8 @@ export const routes: RouteObject[] = [
               { path: 'clients', element: <ClientsPage /> },
               { path: 'people', element: <PeoplePage /> },
               { path: 'people/:personId', element: <PersonPage /> },
+              { path: 'imports', element: <ImportsPage /> },
+              { path: 'imports/:importId', element: <ImportPage /> },
               { path: 'members', element: <MembersPage /> },
               { path: 'audit-log', element: <AuditLogPage /> },
               { path: 'settings', element: <SettingsPage /> },

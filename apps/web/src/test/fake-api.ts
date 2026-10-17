@@ -23,8 +23,12 @@ export function fakeApi(routes: Record<string, Reply | ((body: unknown, url: URL
     const request = new Request(input, init);
     const url = new URL(request.url);
     const { pathname } = url;
-    const text = await request.text();
-    const body: unknown = text ? JSON.parse(text) : undefined;
+    // A multipart form is recorded as its fields, with files as File objects; anything else as JSON.
+    const body: unknown = (request.headers.get('content-type') ?? '').startsWith(
+      'multipart/form-data',
+    )
+      ? Object.fromEntries(await request.formData())
+      : await request.text().then((text) => (text ? (JSON.parse(text) as unknown) : undefined));
     requests.push({ method: request.method, path: pathname, search: url.search, body });
     const route = routes[`${request.method} ${pathname}`];
     if (!route) {

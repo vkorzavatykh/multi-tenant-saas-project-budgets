@@ -2,6 +2,15 @@ import { type Page, expect, test as base } from '@playwright/test';
 
 export const MAILPIT_URL = process.env.E2E_MAILPIT_URL ?? 'http://localhost:8025';
 
+/** Saved sessions of the demo users the journeys act as (auth.setup.ts signs them in). */
+export const SESSIONS = {
+  'alice.novak@acme-studio.test': '.auth/alice.json',
+  'gary.brandt@globex-digital.test': '.auth/gary.json',
+} as const;
+
+export const ALICE = SESSIONS['alice.novak@acme-studio.test'];
+export const GARY = SESSIONS['gary.brandt@globex-digital.test'];
+
 export function demoPassword(): string {
   const password = process.env.SEED_DEMO_PASSWORD;
   if (!password) {

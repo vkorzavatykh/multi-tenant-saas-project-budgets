@@ -93,6 +93,7 @@ function Header({ current }: { current: Organisation | undefined }) {
             <HeaderLink to={`/orgs/${current.id}/projects`}>Projects</HeaderLink>
             <HeaderLink to={`/orgs/${current.id}/clients`}>Clients</HeaderLink>
             <HeaderLink to={`/orgs/${current.id}/people`}>People</HeaderLink>
+            <HeaderLink to={`/orgs/${current.id}/imports`}>Imports</HeaderLink>
             <HeaderLink to={`/orgs/${current.id}/members`}>Members</HeaderLink>
             {can(current, 'readAuditLog') && (
               <HeaderLink to={`/orgs/${current.id}/audit-log`}>Audit log</HeaderLink>

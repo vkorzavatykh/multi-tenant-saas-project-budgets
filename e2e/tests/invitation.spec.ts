@@ -1,17 +1,20 @@
-import { demoPassword, expect, linkFromEmail, signIn, test, watchConsole } from './support.js';
+import { ALICE, expect, linkFromEmail, test, watchConsole } from './support.js';
+
+test.use({ storageState: ALICE });
 
 test('an invitation is sent, read from Mailpit and accepted', async ({ page, browser }) => {
   const invitee = `e2e-${String(Date.now())}@example.test`;
 
   // The Acme Studio owner invites a new address as a member.
-  await signIn(page, 'alice.novak@acme-studio.test', demoPassword());
+  await page.goto('/');
   await page.getByRole('link', { name: 'Members' }).click();
   await page.getByLabel('Email', { exact: true }).fill(invitee);
   await page.getByRole('button', { name: 'Send invitation' }).click();
   await expect(page.getByRole('cell', { name: invitee })).toBeVisible();
 
   // The invitee opens the link from the email, has no account yet, signs up and confirms the address.
-  const context = await browser.newContext();
+  // Signed out: a new context would otherwise take the test's saved session too.
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const guest = await context.newPage();
   const errors = watchConsole(guest);
   await guest.goto(await linkFromEmail(invitee, /http:\/\/[^\s]+\/invitations\/accept\?token=\S+/));

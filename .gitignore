@@ -18,6 +18,8 @@ packages/contracts/src/generated/
 coverage/
 playwright-report/
 test-results/
+# Sessions the Playwright journeys sign in once and reuse
+e2e/.auth/
 
 # AWS CDK synthesis output
 cdk.out/
