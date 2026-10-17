@@ -51,6 +51,9 @@ test('an invitation is sent, read from Mailpit and accepted', async ({ page, bro
 
   // Each step is in the audit log, newest first (AUD-01, AUD-03).
   await page.getByRole('link', { name: 'Audit log' }).click();
+  // Its page first: until it has replaced the members page, which has two tables while an invitation is
+  // pending, the locator below would match both, and that fails at once instead of waiting.
+  await expect(page.getByRole('heading', { name: 'Audit log', level: 1 })).toBeVisible();
   const log = page.getByRole('table');
   await expect(log).toContainText(`Removed ${invitee} (member)`);
   await expect(log).toContainText(`${invitee} accepted the invitation as member`);
