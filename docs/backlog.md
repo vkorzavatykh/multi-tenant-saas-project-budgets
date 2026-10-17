@@ -273,9 +273,14 @@ Details: [runbook.md](runbook.md) §1.
   through sign-up and verification, accepts, and removes the member again so the demo stays as seeded.
   Any console error fails a journey, so a CSP violation does (checked with an injected `<style>`). Their
   lint and typecheck are in `pnpm verify`; the journeys need the stack, so CI doesn't run them yet.
-- [ ] **P5-05** **M1 checkpoint.** From a fresh clone: `docker compose up` works and `pnpm verify` is
+- [x] **P5-05** **M1 checkpoint.** From a fresh clone: `docker compose up` works and `pnpm verify` is
   green. README status updated.
   AC: the checklist in [runbook](runbook.md) §3 passes from a fresh clone in an empty directory.
+  Done 2026-10-17 at b3f7f10: cloned into an empty directory, `cp .env.example .env`, `pnpm install`;
+  `docker compose up --build` on an empty volume applied the migrations, seeded both organisations and
+  brought the API and worker up healthy. `pnpm test:e2e` passed its three journeys (the Acme owner's
+  figures, the Globex owner seeing nothing of Acme on any page, an invitation) and `pnpm verify` passed
+  all seven CI steps. A new journey automates the cross-tenant step of the checklist.
 
 ## Phase 6 — Imports, background jobs, alerts (M2)
 

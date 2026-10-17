@@ -162,6 +162,11 @@ docker compose down -v      # reset everything, including the database and uploa
 - [ ] Sign in as the Globex Digital owner; no Acme Studio data is visible anywhere.
 - [ ] `pnpm verify` is green.
 
+`pnpm test:e2e` automates the two sign-in steps (and an invitation). To run the checklist next to an
+existing stack without touching its data, give the fresh clone its own project name, such as
+`docker compose -p project-budgets-fresh up --build`, after stopping the other stack (the ports are the
+same), and remove it afterwards with `docker compose -p project-budgets-fresh down -v`.
+
 ## 4. Billing locally (M2)
 
 ```bash
