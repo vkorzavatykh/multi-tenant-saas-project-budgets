@@ -429,8 +429,17 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   `canceled` and `incomplete_expired`. The owner's Settings page has *Plan and billing*. Checked live in
   test mode through nginx: two checkouts and the portal; Stripe shows one customer with the
   organisation's ID, the first session expired and the second open on the Pro price.
-- [ ] **P7-03** Webhook endpoint: raw body, signature check, store, enqueue.
+- [x] **P7-03** Webhook endpoint: raw body, signature check, store, enqueue.
   AC: BIL-03, BIL-04.
+  Done 2026-10-17: `POST /api/billing/webhook` verifies `Stripe-Signature` on the raw bytes (the JSON
+  parser keeps a copy), then stores the event in `stripe_events` (migration 0015) with `ON CONFLICT DO
+  NOTHING` and enqueues `billing.stripe-event` in the same transaction only if it was new. Events that
+  can't change a subscription, and live-mode ones, are acknowledged and not stored. The route is
+  anonymous and marked `@SignedRequest()`, the only route exempt from the origin check (a test lists
+  them). Tests: one row and one job for two deliveries and for five at once; 400 and no trace for a
+  missing, foreign, malformed or expired signature, a body changed after signing and a re-serialised
+  one; 503 without the secret. Negative control: verifying the re-serialised body fails the valid
+  deliveries. The live check with `stripe listen` comes with P7-04, which processes the events.
 - [ ] **P7-04** `billing.stripe-event`: resolve the tenant through the `SECURITY DEFINER` function, fetch the
   subscription from Stripe, upsert, audit.
   AC: BIL-02 with recorded fixtures for a replay and for out-of-order delivery.

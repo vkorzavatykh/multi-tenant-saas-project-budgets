@@ -135,14 +135,18 @@ Layer 3, the tests (the isolation suite, TEN-03):
   are refused. Its checks are switched on explicitly, because Better Auth skips them by default under
   `NODE_ENV=test`; details in the [spike](spike.md) §4. For the API's own routes, `SameOriginGuard`
   refuses a state-changing request whose `Origin` isn't the web origin or a trusted one (403), and a
-  body that isn't JSON or multipart (415).
+  body that isn't JSON or multipart (415). The one exception is the Stripe webhook, which Stripe's
+  servers call without a session or an `Origin`: it is marked `@SignedRequest()` and checks a signature
+  instead (§6). A test asserts that it is the only route so marked.
 - **IDs** are UUIDs, but nothing relies on them being hard to guess; authorisation is always checked.
 
 ## 6. Stripe webhooks
 
 - The endpoint reads the **raw** request body and verifies the `Stripe-Signature` header with the signing
-  secret and Stripe's timestamp tolerance; anything invalid gets 400 and isn't stored (BIL-04).
+  secret and Stripe's timestamp tolerance; anything invalid gets 400 and isn't stored (BIL-04). The JSON
+  parser keeps a copy of the bytes as received for this; verifying a re-serialised body would fail.
 - Events are stored by ID with `ON CONFLICT DO NOTHING`, so a replay is acknowledged and ignored (BIL-03).
+  Only events that can change a subscription are stored, and live-mode events never are.
 - The worker fetches the subscription from Stripe rather than trusting the payload (BIL-02).
 - The Stripe customer ID → organisation mapping is set when the owner starts checkout, and the
   organisation ID is also kept in Stripe metadata as a cross-check.

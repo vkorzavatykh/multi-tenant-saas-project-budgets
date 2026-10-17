@@ -9,7 +9,7 @@ import type Stripe from 'stripe';
 import { configureApi } from '../api.js';
 import { ApiModule } from '../api.module.js';
 import { AUTH_SETTINGS, type AuthSettings } from '../modules/auth/auth-settings.js';
-import { STRIPE } from '../modules/billing/stripe.module.js';
+import { STRIPE, STRIPE_WEBHOOK_SECRET } from '../modules/billing/stripe.module.js';
 import { Clock } from '../modules/consumption/clock.js';
 import { DATABASE_POOL } from '../modules/database/database.module.js';
 import { EMAIL_SENDER, type EmailSender } from '../modules/email/email-sender.js';
@@ -50,6 +50,8 @@ export async function startApi(options: {
   queues?: JobQueues;
   /** A client of a fake Stripe (testing/stripe.ts); without it, billing is switched off. */
   stripe?: Stripe;
+  /** The webhook signing secret; without it, the webhook is switched off. */
+  webhookSecret?: string;
 }): Promise<TestApi> {
   const settings: AuthSettings = {
     secret: options.secret ?? randomBytes(32).toString('hex'),
@@ -74,6 +76,8 @@ export async function startApi(options: {
     .useValue(options.queues ?? new JobQueues())
     .overrideProvider(STRIPE)
     .useValue(options.stripe ?? null)
+    .overrideProvider(STRIPE_WEBHOOK_SECRET)
+    .useValue(options.webhookSecret ?? null)
     .compile();
   const app = configureApi(moduleRef.createNestApplication({ logger: false, bodyParser: false }));
   await app.listen(0, '127.0.0.1');

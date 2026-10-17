@@ -78,6 +78,7 @@ services:
       FILE_STORAGE_DIR: /data/files
       # Stripe in test mode (runbook §4). Empty switches billing off; everything else still works.
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     volumes:
       - files:/data/files
     ports:

@@ -12,6 +12,15 @@ export interface ProjectRecalculateJob {
   projectIds: string[];
 }
 
+/**
+ * What a `billing.stripe-event` job carries (architecture §7): the stored event and the Stripe customer it
+ * names, from which the worker resolves the organisation (ADR-007).
+ */
+export interface StripeEventJob {
+  eventId: string;
+  customerId: string;
+}
+
 interface QueueDefinition {
   name: string;
   /** Set when the queue is created; changing it later needs a migration. */
@@ -26,12 +35,16 @@ export class JobQueues {
   readonly importDeadLetter: string;
   readonly projectRecalculate: string;
   readonly projectRecalculateDeadLetter: string;
+  readonly stripeEvent: string;
+  readonly stripeEventDeadLetter: string;
 
   constructor(prefix = '') {
     this.importProcess = `${prefix}import.process`;
     this.importDeadLetter = `${prefix}import.process.dead`;
     this.projectRecalculate = `${prefix}project.recalculate`;
     this.projectRecalculateDeadLetter = `${prefix}project.recalculate.dead`;
+    this.stripeEvent = `${prefix}billing.stripe-event`;
+    this.stripeEventDeadLetter = `${prefix}billing.stripe-event.dead`;
   }
 
   /** The queues and their policies, dead letter queues first (a queue's dead letter queue must exist). */
@@ -39,6 +52,7 @@ export class JobQueues {
     return [
       { name: this.importDeadLetter, options: {} },
       { name: this.projectRecalculateDeadLetter, options: {} },
+      { name: this.stripeEventDeadLetter, options: {} },
       {
         name: this.importProcess,
         // One organisation's imports run one at a time and in upload order (IMP-06); other
@@ -68,6 +82,19 @@ export class JobQueues {
           heartbeatSeconds: 30,
           expireInSeconds: 900,
           deadLetter: this.projectRecalculateDeadLetter,
+        },
+      },
+      {
+        name: this.stripeEvent,
+        // Order doesn't matter either: the handler fetches the subscription's current state from
+        // Stripe under the organisation's billing lock (BIL-02). Retries cover Stripe being unreachable.
+        options: {
+          retryLimit: 5,
+          retryDelay: 10,
+          retryBackoff: true,
+          heartbeatSeconds: 30,
+          expireInSeconds: 300,
+          deadLetter: this.stripeEventDeadLetter,
         },
       },
     ];

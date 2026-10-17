@@ -10,6 +10,12 @@ export const STRIPE = Symbol('STRIPE');
 
 export type StripeClient = Stripe | null;
 
+/**
+ * The webhook signing secret (`whsec_…`): printed by `stripe listen` locally, the endpoint's secret on
+ * AWS. Null switches the webhook off (503).
+ */
+export const STRIPE_WEBHOOK_SECRET = Symbol('STRIPE_WEBHOOK_SECRET');
+
 @Global()
 @Module({
   providers: [
@@ -20,7 +26,14 @@ export type StripeClient = Stripe | null;
         return key ? createStripe(key) : null;
       },
     },
+    {
+      provide: STRIPE_WEBHOOK_SECRET,
+      useFactory: (): string | null => {
+        const secret = process.env.STRIPE_WEBHOOK_SECRET;
+        return secret === undefined || secret === '' ? null : secret;
+      },
+    },
   ],
-  exports: [STRIPE],
+  exports: [STRIPE, STRIPE_WEBHOOK_SECRET],
 })
 export class StripeModule {}

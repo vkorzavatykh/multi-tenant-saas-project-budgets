@@ -200,8 +200,11 @@ stripe listen --forward-to localhost:3000/api/billing/webhook
   customer attached to it, then advance the clock past the renewal date, switch to a failing test card and
   advance again, then cancel. After each step, confirm the effective plan in the app (BIL-01) and the audit
   log entry. Results are recorded here during [P7-06](backlog.md#phase-7--billing-m2).
-- **Replay:** `stripe events resend <event_id>` — the API acknowledges it and the worker logs a duplicate;
-  nothing changes (BIL-03).
+- **Replay:** `stripe events resend <event_id>` — the API acknowledges it, logs that it was received
+  before and doesn't enqueue it again; nothing changes (BIL-03).
+- **Unprocessed events:** `SELECT id, type, received_at FROM app.stripe_events WHERE processed_at IS NULL
+  ORDER BY received_at;` Their jobs are in the `billing.stripe-event` queue (§5), and a job that keeps
+  failing ends in `billing.stripe-event.dead`.
 
 ## 5. Failure drills and job inspection
 

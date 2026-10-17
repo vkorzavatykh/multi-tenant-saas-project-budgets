@@ -4,11 +4,21 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  SetMetadata,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { AUTH_SETTINGS, type AuthSettings } from '../auth/auth-settings.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+export const SIGNED_REQUEST = 'signedRequest';
+
+/**
+ * A route that a server calls rather than a browser, with no session, and that checks a signature on
+ * the request instead: the Stripe webhook. The origin check doesn't apply to it.
+ */
+export const SignedRequest = () => SetMetadata(SIGNED_REQUEST, true);
 
 interface IncomingRequest {
   method: string;
@@ -24,7 +34,10 @@ interface IncomingRequest {
 export class SameOriginGuard implements CanActivate {
   private readonly trusted: Set<string>;
 
-  constructor(@Inject(AUTH_SETTINGS) settings: AuthSettings) {
+  constructor(
+    @Inject(AUTH_SETTINGS) settings: AuthSettings,
+    private readonly reflector: Reflector,
+  ) {
     this.trusted = new Set(
       [settings.baseURL, ...settings.trustedOrigins].map((url) => new URL(url).origin),
     );
@@ -32,7 +45,7 @@ export class SameOriginGuard implements CanActivate {
 
   canActivate(execution: ExecutionContext): boolean {
     const { method, headers } = execution.switchToHttp().getRequest<IncomingRequest>();
-    if (SAFE_METHODS.has(method)) {
+    if (SAFE_METHODS.has(method) || this.isSignedRequest(execution)) {
       return true;
     }
     const origin = headers.origin;
@@ -50,5 +63,14 @@ export class SameOriginGuard implements CanActivate {
       throw new UnsupportedMediaTypeException();
     }
     return true;
+  }
+
+  private isSignedRequest(execution: ExecutionContext): boolean {
+    return (
+      this.reflector.getAllAndOverride<boolean | undefined>(SIGNED_REQUEST, [
+        execution.getHandler(),
+        execution.getClass(),
+      ]) === true
+    );
   }
 }

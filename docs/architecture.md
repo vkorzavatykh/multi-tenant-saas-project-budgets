@@ -268,7 +268,11 @@ sequenceDiagram
   as does a subscription that hasn't ended (BIL-07).
 - Without `STRIPE_SECRET_KEY` the API starts with billing switched off: the billing endpoints answer
   503 and everything else works, as in CI.
-- The webhook handler only verifies, stores and enqueues, so Stripe gets a quick 200.
+- The webhook handler only verifies, stores and enqueues, so Stripe gets a quick 200. It keeps the
+  events that can change a subscription (`checkout.session.completed`, `customer.subscription.*`,
+  `invoice.paid`, `invoice.payment_failed`) and acknowledges the rest without storing them. The job
+  carries the event ID and the Stripe customer it names; `stripe_events` has no RLS, since it holds no
+  tenant data until the worker resolves the customer.
 - The worker never trusts the event's copy of the subscription. It fetches the current state from Stripe,
   so the order of events doesn't matter (BIL-02).
 - Plan changes and cancellations happen in the Stripe billing portal; the same webhook path picks them up.

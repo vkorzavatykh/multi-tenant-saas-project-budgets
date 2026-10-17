@@ -29,3 +29,16 @@ export const subscriptions = app.table(
   },
   (table) => [tenantPolicy('subscriptions', table.organisationId)],
 );
+
+/**
+ * Stripe events received through the webhook, stored under Stripe's event ID so that each is enqueued
+ * and processed at most once (BIL-03). Not tenant data and without RLS: an event names a Stripe
+ * customer, and the worker resolves the organisation from it (ADR-007).
+ */
+export const stripeEvents = app.table('stripe_events', {
+  id: text().primaryKey(),
+  type: text().notNull(),
+  receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+  // Set by the worker in the transaction that applies the event.
+  processedAt: timestamp('processed_at', { withTimezone: true }),
+});

@@ -20,6 +20,8 @@ import { createAuth } from './auth.js';
         auth: createAuth(db, settings, email),
         // One origin for web and API (ADR-009), so no CORS headers, not even for trusted origins.
         disableTrustedOriginsCors: true,
+        // The JSON parser keeps the bytes as well: the Stripe webhook's signature covers the raw body.
+        bodyParser: { rawBody: true },
       }),
     }),
   ],
