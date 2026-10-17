@@ -284,9 +284,12 @@ Details: [runbook.md](runbook.md) §1.
 
 Added after the M1 checkpoint (2026-10-17, owner's request):
 
-- [ ] **P5-06** CI runs the Playwright journeys: an `e2e` job builds the images, starts the Compose stack
+- [x] **P5-06** CI runs the Playwright journeys: an `e2e` job builds the images, starts the Compose stack
   with the seed and runs `pnpm test:e2e`; on failure it prints the stack's logs and keeps the traces.
   AC: the job passes on GitHub; `pnpm verify` still reads only the `verify` job.
+  Done 2026-10-17: passed on GitHub at 322030d (run 39020294923, about 2.5 minutes). The first run
+  showed that `docker compose up --wait` counts a one-off container's exit as a failure, so the job waits
+  for the long-running services and then for the seed's exit code.
 - [x] **P5-07** Web page: the audit log, for owners and admins, newest first, a page at a time (`before`).
   Members don't get the link (ACC-01, the API refuses them anyway).
   AC: AUD-03 through the UI; a page test per role; the page is in the e2e console check.
