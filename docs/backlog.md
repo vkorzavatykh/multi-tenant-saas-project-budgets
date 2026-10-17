@@ -473,6 +473,10 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
 - [ ] **P7-06** Manual check with the Stripe CLI and a test clock: subscribe → renewal → failed payment →
   cancellation → downgrade.
   AC: steps and results recorded in [runbook](runbook.md) §4; screenshots.
+  Prepared 2026-10-17: `STRIPE_TEST_CLOCKS=true` (local only, off by default) puts each customer that
+  checkout creates on a test clock of its own, so the check goes through the real Checkout page and moves
+  time in the dashboard (Stripe accepted a Checkout Session for such a customer in a probe); the steps
+  are in the runbook. The check itself is the owner's, with screenshots.
 - [ ] **P7-07** **M2 checkpoint.** All M2 rules green; README status updated.
 
 ## Phase 8 — AI explanation (M3)

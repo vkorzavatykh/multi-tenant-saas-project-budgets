@@ -204,10 +204,30 @@ the subscription with the SDK's version.
   Settings page: *Upgrade to Pro* opens Stripe Checkout and *Manage billing* the billing portal; both
   come back to the Settings page.
 - Pay with Stripe's test card `4242 4242 4242 4242`, any future date, any CVC.
-- **Lifecycle check with a test clock ([P7-06](backlog.md#phase-7--billing-m2)):** create a test clock in the Stripe dashboard, subscribe a
-  customer attached to it, then advance the clock past the renewal date, switch to a failing test card and
-  advance again, then cancel. After each step, confirm the effective plan in the app (BIL-01) and the audit
-  log entry. Results are recorded here during [P7-06](backlog.md#phase-7--billing-m2).
+- **Lifecycle check with a test clock ([P7-06](backlog.md#phase-7--billing-m2)).** Stripe moves time
+  only for a customer created on a test clock, so set `STRIPE_TEST_CLOCKS=true` in `.env`: each customer
+  that checkout creates then gets a clock of its own, named *Project Budgets: <organisation>*. Customers
+  are created at an organisation's first checkout, so use one that has none yet (Globex Digital in fresh
+  demo data, or a new organisation). With the webhook secret in `.env`, `docker compose up --detach api
+  worker` and `stripe listen` running:
+
+  1. **Subscribe:** as the owner, Settings → *Upgrade to Pro*, pay with `4242 4242 4242 4242`. Back on
+     Settings the card says Stripe is confirming, then that the subscription is active.
+  2. **Renewal:** in the Stripe dashboard, Billing → Test clocks → the organisation's clock → advance past
+     the period's end by a day. The card shows the next period's end.
+  3. **Failed payment:** *Manage billing* → add the card `4000 0000 0000 0341` (it attaches, but charges
+     fail) and make it the default; advance the clock past the next period's end. The subscription is
+     payment overdue, and the plan stays Pro (BIL-01).
+  4. **Cancellation:** *Manage billing* → cancel the subscription; it ends at the end of the period, which
+     the card shows. Advance the clock past it.
+  5. **Downgrade:** the subscription is cancelled and the plan is free: projects beyond three stay and
+     work, and the projects page explains why none can be added (BIL-06).
+
+  After each step, check the card, the projects page's plan line and the audit log's *Stripe:* entry.
+  Deleting a test clock deletes its customer as well, while the organisation's billing row still names
+  it; afterwards use another organisation, or reset local data (`docker compose down --volumes`). Set
+  `STRIPE_TEST_CLOCKS=false` again when done. Results are recorded here during
+  [P7-06](backlog.md#phase-7--billing-m2).
 - **Recorded fixtures:** the billing worker's tests replay a subscription's recorded life
   (`apps/server/src/modules/billing/fixtures/subscription-lifecycle.json`). To record it again:
   `node --env-file=.env apps/server/scripts/record-stripe-fixtures.ts` (about a minute). It subscribes a

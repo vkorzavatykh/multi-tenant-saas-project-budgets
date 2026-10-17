@@ -9,7 +9,11 @@ import type Stripe from 'stripe';
 import { configureApi } from '../api.js';
 import { ApiModule } from '../api.module.js';
 import { AUTH_SETTINGS, type AuthSettings } from '../modules/auth/auth-settings.js';
-import { STRIPE, STRIPE_WEBHOOK_SECRET } from '../modules/billing/stripe.module.js';
+import {
+  STRIPE,
+  STRIPE_TEST_CLOCKS,
+  STRIPE_WEBHOOK_SECRET,
+} from '../modules/billing/stripe.module.js';
 import { Clock } from '../modules/consumption/clock.js';
 import { DATABASE_POOL } from '../modules/database/database.module.js';
 import { EMAIL_SENDER, type EmailSender } from '../modules/email/email-sender.js';
@@ -52,6 +56,8 @@ export async function startApi(options: {
   stripe?: Stripe;
   /** The webhook signing secret; without it, the webhook is switched off. */
   webhookSecret?: string;
+  /** Customers created at checkout get a test clock each (STRIPE_TEST_CLOCKS). */
+  stripeTestClocks?: boolean;
 }): Promise<TestApi> {
   const settings: AuthSettings = {
     secret: options.secret ?? randomBytes(32).toString('hex'),
@@ -78,6 +84,8 @@ export async function startApi(options: {
     .useValue(options.stripe ?? null)
     .overrideProvider(STRIPE_WEBHOOK_SECRET)
     .useValue(options.webhookSecret ?? null)
+    .overrideProvider(STRIPE_TEST_CLOCKS)
+    .useValue(options.stripeTestClocks ?? false)
     .compile();
   const app = configureApi(moduleRef.createNestApplication({ logger: false, bodyParser: false }));
   await app.listen(0, '127.0.0.1');

@@ -7,7 +7,7 @@ import type { BillingDto, RedirectDto } from './billing.dto.js';
 import { BillingRepository, type SubscriptionRow } from './billing.repository.js';
 import { Entitlements } from './entitlements.js';
 import { findPortalConfiguration, findPrice } from './stripe-catalog.js';
-import { STRIPE, type StripeClient } from './stripe.module.js';
+import { STRIPE, STRIPE_TEST_CLOCKS, type StripeClient } from './stripe.module.js';
 
 const NOT_SET_UP = 'Billing isn’t set up in Stripe yet: run pnpm stripe:setup (runbook §4)';
 
@@ -23,6 +23,7 @@ export class BillingService {
     private readonly entitlements: Entitlements,
     @Inject(STRIPE) private readonly stripe: StripeClient,
     @Inject(AUTH_SETTINGS) private readonly settings: AuthSettings,
+    @Inject(STRIPE_TEST_CLOCKS) private readonly testClocks: boolean,
   ) {}
 
   async get(): Promise<BillingDto> {
@@ -136,9 +137,18 @@ export class BillingService {
    */
   private async createCustomer(stripe: Stripe): Promise<Stripe.Customer> {
     const organisationId = this.context.current.organisationId;
+    const name = await this.billing.organisationName();
+    // Locally, for the lifecycle check: a test clock of the customer's own (STRIPE_TEST_CLOCKS).
+    const clock = this.testClocks
+      ? await stripe.testHelpers.testClocks.create({
+          frozen_time: Math.floor(Date.now() / 1000),
+          name: `Project Budgets: ${name}`.slice(0, 300),
+        })
+      : undefined;
     const customer = await stripe.customers.create({
-      name: await this.billing.organisationName(),
+      name,
       metadata: { organisation_id: organisationId },
+      ...(clock ? { test_clock: clock.id } : {}),
     });
     await this.billing.create(customer.id);
     return customer;

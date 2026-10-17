@@ -3,6 +3,7 @@
 import { randomBytes } from 'node:crypto';
 import { subscriptions } from '@project-budgets/db';
 import { Pool } from 'pg';
+import type Stripe from 'stripe';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { startApi, type TestApi, WEB_ORIGIN } from '../../testing/api.js';
 import { createOrganisation } from '../../testing/organisations.js';
@@ -18,6 +19,7 @@ const pool = new Pool({ connectionString: inject('databaseUrls').runtime });
 const fake = new FakeStripe();
 // Shared with the second API below, so it accepts the same session cookies.
 const secret = randomBytes(32).toString('hex');
+let stripe: Stripe;
 let api: TestApi;
 let owner: SignedInUser;
 let admin: SignedInUser;
@@ -29,6 +31,7 @@ const account = {
   customers: [] as StripeObject[],
   sessions: new Map<string, StripeObject>(),
   portalSessions: [] as StripeObject[],
+  testClocks: [] as StripeObject[],
   /** Holds customer creation back, so concurrent checkouts overlap. */
   customerDelay: 0,
 };
@@ -91,6 +94,16 @@ fake
     session.status = 'expired';
     return { body: session };
   })
+  .on('POST', /^\/v1\/test_helpers\/test_clocks$/, ({ params }) => {
+    const clock = {
+      ...params,
+      id: `clock_${String(account.testClocks.length + 1)}`,
+      object: 'test_helpers.test_clock',
+      status: 'ready',
+    };
+    account.testClocks.push(clock);
+    return { body: clock };
+  })
   .on('POST', /^\/v1\/billing_portal\/sessions$/, ({ params }) => {
     const id = `bps_${String(account.portalSessions.length + 1)}`;
     const session = {
@@ -131,7 +144,8 @@ const creations = (path: string) =>
   );
 
 beforeAll(async () => {
-  api = await startApi({ pool, secret, stripe: await fake.start() });
+  stripe = await fake.start();
+  api = await startApi({ pool, secret, stripe });
   owner = await signedInUser(api, pool, 'Olga');
   admin = await signedInUser(api, pool, 'Adam');
   member = await signedInUser(api, pool, 'Mira');
@@ -184,6 +198,7 @@ describe('checkout and the billing portal', () => {
     const customers = account.customers.slice(customersBefore);
     expect(customers).toHaveLength(1);
     expect(customers[0]).toMatchObject({ metadata: { organisation_id: id } });
+    expect(customers[0]?.test_clock).toBeUndefined();
     const [firstSession, secondSession] = [first, second].map((redirect) =>
       account.sessions.get(redirect.url.split('/').pop() ?? ''),
     );
@@ -285,6 +300,32 @@ describe('checkout and the billing portal', () => {
     expect((await call(owner, 'POST', `${base}/checkout`)).status).toBe(503);
     expect(account.customers).toHaveLength(customersBefore);
     expect((await call(owner, 'GET', base)).body).toMatchObject({ portalAvailable: false });
+  });
+
+  it('locally, with STRIPE_TEST_CLOCKS, puts each new customer on a test clock of its own', async () => {
+    const clocksPool = new Pool({ connectionString: inject('databaseUrls').runtime });
+    const clocks = await startApi({
+      pool: clocksPool,
+      secret,
+      stripe,
+      stripeTestClocks: true,
+    });
+    try {
+      const { id, base } = await organisation();
+      const before = account.testClocks.length;
+
+      expect((await call(owner, 'POST', `${base}/checkout`, clocks)).status).toBe(200);
+      expect((await call(owner, 'POST', `${base}/checkout`, clocks)).status).toBe(200);
+
+      expect(account.testClocks).toHaveLength(before + 1);
+      const clock = account.testClocks.at(-1);
+      const customer = account.customers.find(
+        (candidate) => (candidate.metadata as Record<string, string>).organisation_id === id,
+      );
+      expect(customer?.test_clock).toBe(clock?.id);
+    } finally {
+      await clocks.close();
+    }
   });
 
   it('answers 503 when the server has no Stripe key, and says billing is off', async () => {

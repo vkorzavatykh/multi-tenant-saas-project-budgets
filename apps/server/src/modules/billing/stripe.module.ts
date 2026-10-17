@@ -16,6 +16,13 @@ export type StripeClient = Stripe | null;
  */
 export const STRIPE_WEBHOOK_SECRET = Symbol('STRIPE_WEBHOOK_SECRET');
 
+/**
+ * Local only (`STRIPE_TEST_CLOCKS=true`, runbook §4): each Stripe customer that checkout creates gets a
+ * test clock of its own, so a subscription's renewals and failed payments can be brought forward in the
+ * Stripe dashboard. Off by default; test clocks exist in test mode only, the only mode the app uses.
+ */
+export const STRIPE_TEST_CLOCKS = Symbol('STRIPE_TEST_CLOCKS');
+
 @Global()
 @Module({
   providers: [
@@ -33,7 +40,11 @@ export const STRIPE_WEBHOOK_SECRET = Symbol('STRIPE_WEBHOOK_SECRET');
         return secret === undefined || secret === '' ? null : secret;
       },
     },
+    {
+      provide: STRIPE_TEST_CLOCKS,
+      useFactory: (): boolean => process.env.STRIPE_TEST_CLOCKS === 'true',
+    },
   ],
-  exports: [STRIPE, STRIPE_WEBHOOK_SECRET],
+  exports: [STRIPE, STRIPE_WEBHOOK_SECRET, STRIPE_TEST_CLOCKS],
 })
 export class StripeModule {}
