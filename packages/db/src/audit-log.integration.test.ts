@@ -54,13 +54,18 @@ it('AUD-02 app_runtime can add audit entries but not change or delete them', asy
   );
   const id = entry?.id ?? '';
 
-  const update = asTenant((tx) =>
-    tx.update(auditLog).set({ action: 'test.rewritten' }).where(eq(auditLog.id, id)),
+  // One at a time: a refusal that arrives while another is still awaited would be an unhandled
+  // rejection.
+  expect(
+    await errorCode(
+      asTenant((tx) =>
+        tx.update(auditLog).set({ action: 'test.rewritten' }).where(eq(auditLog.id, id)),
+      ),
+    ),
+  ).toBe('42501');
+  expect(await errorCode(asTenant((tx) => tx.delete(auditLog).where(eq(auditLog.id, id))))).toBe(
+    '42501',
   );
-  const remove = asTenant((tx) => tx.delete(auditLog).where(eq(auditLog.id, id)));
-
-  expect(await errorCode(update)).toBe('42501');
-  expect(await errorCode(remove)).toBe('42501');
   const [kept] = await asTenant((tx) => tx.select().from(auditLog).where(eq(auditLog.id, id)));
   expect(kept?.action).toBe('test.done');
 });
