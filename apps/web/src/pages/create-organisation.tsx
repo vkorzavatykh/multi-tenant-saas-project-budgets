@@ -9,11 +9,8 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { api, hasStatus, unwrap } from '@/lib/api';
 import { slugFrom, textOf } from '@/lib/forms';
+import { CURRENCIES, TIME_ZONES } from '@/lib/settings';
 import { organisationsQuery } from '@/lib/organisations';
-
-// The lists the API validates against, as the browser's Intl knows them.
-const CURRENCIES = Intl.supportedValuesOf('currency');
-const TIME_ZONES = ['UTC', ...Intl.supportedValuesOf('timeZone').filter((zone) => zone !== 'UTC')];
 
 export function CreateOrganisationPage() {
   const navigate = useNavigate();

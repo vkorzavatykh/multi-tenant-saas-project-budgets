@@ -8,13 +8,13 @@ import { routes } from '@/routes';
 export function renderApp(path: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(
+  const { unmount } = render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
   const location = () => router.state.location.pathname + router.state.location.search;
-  return { router, location, user: userEvent.setup() };
+  return { router, location, unmount, user: userEvent.setup() };
 }
 
 /**

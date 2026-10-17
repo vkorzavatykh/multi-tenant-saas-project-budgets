@@ -62,10 +62,11 @@ describe('audit log', () => {
 
   it('ACC-01 a member gets no link, and the page says why instead of asking the API', async () => {
     const api = setUp('member');
-    renderApp('/orgs/org-1');
+    const { unmount } = renderApp('/orgs/org-1');
 
     await screen.findByRole('heading', { name: 'Acme Studio' });
     expect(screen.queryByRole('link', { name: 'Audit log' })).not.toBeInTheDocument();
+    unmount();
 
     renderApp('/orgs/org-1/audit-log');
     expect(

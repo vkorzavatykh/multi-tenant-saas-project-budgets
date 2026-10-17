@@ -25,6 +25,13 @@ test('a seeded owner signs in and the dashboard shows the expected consumption',
   // A deep link survives a reload: nginx serves index.html for the app's paths.
   await page.reload();
   await expect(page.getByRole('heading', { name: /WEB-01 · Website relaunch/ })).toBeVisible();
+
+  // Acme Studio has rates, so its currency is fixed: the API refuses and the page says why.
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByLabel('Time zone')).toHaveValue('Europe/Warsaw');
+  await page.getByLabel('Currency').selectOption('USD');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('The currency can’t change any more')).toBeVisible();
 });
 
 test('the Globex Digital owner sees none of Acme Studio’s data (TEN-03)', async ({ page }) => {

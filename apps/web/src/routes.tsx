@@ -16,6 +16,7 @@ import { PeoplePage } from '@/pages/people';
 import { PersonPage } from '@/pages/person';
 import { ProjectPage } from '@/pages/project';
 import { ProjectsPage } from '@/pages/projects';
+import { SettingsPage } from '@/pages/settings';
 import { SignInPage } from '@/pages/sign-in';
 import { SignUpPage } from '@/pages/sign-up';
 
@@ -52,6 +53,7 @@ export const routes: RouteObject[] = [
               { path: 'people/:personId', element: <PersonPage /> },
               { path: 'members', element: <MembersPage /> },
               { path: 'audit-log', element: <AuditLogPage /> },
+              { path: 'settings', element: <SettingsPage /> },
             ],
           },
         ],

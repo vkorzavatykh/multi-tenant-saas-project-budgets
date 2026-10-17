@@ -297,9 +297,14 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   two at a time (the old comparison returned two of the five). Each entry reads as a sentence
   ("Changed project WEB-01: budget from … to …") from the data recorded at the time, with names from the
   current lists. The invitation journey now finds its steps in the log.
-- [ ] **P5-08** Web page: organisation settings for owners: name and time zone, and the currency until the
+- [x] **P5-08** Web page: organisation settings for owners: name and time zone, and the currency until the
   first rate exists (the API's 409 explained).
   AC: the domain §4 row; ACC-01 (admins and members don't get the page); page tests.
+  Done 2026-10-17: a Settings page and link for owners only; admins and members get a plain message and
+  no form. The short name is shown but can't change. The currency and time-zone lists are shared with
+  organisation creation. The owner's journey tries to change Acme Studio's currency against the real API
+  and sees the 409 explained. The journeys' console guard now ignores Chromium's log line for a 4xx the
+  page handles, and fails on any 5xx instead (the injected `<style>` control still fails).
 - [x] **P5-09** Confirmations in a modal `<dialog>` instead of `window.confirm`, keeping the strict CSP
   (architecture §9).
   AC: removing a member, leaving and deleting a rate ask in the dialog; Cancel, Escape and the backdrop

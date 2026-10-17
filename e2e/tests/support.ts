@@ -10,19 +10,29 @@ export function demoPassword(): string {
   return password;
 }
 
+// Chromium logs every 4xx answer as a console error, even one the page expects and explains, such as a
+// 409 for a currency that can't change any more. Those are left to the journeys' own assertions.
+const HANDLED_CLIENT_ERROR =
+  /^Failed to load resource: the server responded with a status of 4\d\d\b/;
+
 /**
- * Collects console errors and uncaught exceptions. A CSP violation is a console error, so a page that
- * breaks the policy fails its journey (docs/security.md §5).
+ * Collects console errors, uncaught exceptions and 5xx answers. A CSP violation is a console error, so a
+ * page that breaks the policy fails its journey (docs/security.md §5).
  */
 export function watchConsole(page: Page): string[] {
   const errors: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') {
+    if (message.type() === 'error' && !HANDLED_CLIENT_ERROR.test(message.text())) {
       errors.push(message.text());
     }
   });
   page.on('pageerror', (error) => {
     errors.push(error.message);
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 500) {
+      errors.push(`${String(response.status())} ${response.url()}`);
+    }
   });
   return errors;
 }
@@ -32,7 +42,7 @@ export const test = base.extend({
   page: async ({ page }, use) => {
     const errors = watchConsole(page);
     await use(page);
-    expect(errors, 'console errors, CSP violations among them').toEqual([]);
+    expect(errors, 'console errors (CSP violations among them) and server errors').toEqual([]);
   },
 });
 

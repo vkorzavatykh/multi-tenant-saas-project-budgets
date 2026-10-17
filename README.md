@@ -14,9 +14,9 @@ billing) is next. The design is agreed and the architecture is frozen ([decision
 - **Domain:** clients, projects with budgets, people, effective-dated rates, and stored valuation in
   exact decimals, recalculated whenever a rate changes. The dashboard and project page show consumed %,
   burn rate and runway.
-- **Web app:** sign-up and sign-in, organisations, members and invitations, clients, projects, people
-  and rates, the dashboard and the project page, under a strict Content Security Policy. The audit log
-  and the organisation settings have API endpoints but no page yet.
+- **Web app:** sign-up and sign-in, organisations and their settings, members and invitations, clients,
+  projects, people and rates, the dashboard, the project page and the audit log, under a strict Content
+  Security Policy.
 - **Running it:** `docker compose up --build` starts the stack and seeds two demo organisations with
   about 2,000 time entries ([runbook](docs/runbook.md) §3). `pnpm verify` runs CI's checks;
   `pnpm test:e2e` runs the browser journeys against the stack, which CI also does.

@@ -97,6 +97,9 @@ function Header({ current }: { current: Organisation | undefined }) {
             {can(current, 'readAuditLog') && (
               <HeaderLink to={`/orgs/${current.id}/audit-log`}>Audit log</HeaderLink>
             )}
+            {can(current, 'editSettings') && (
+              <HeaderLink to={`/orgs/${current.id}/settings`}>Settings</HeaderLink>
+            )}
           </nav>
         )}
         <div className="ml-auto flex items-center gap-3 text-sm">
