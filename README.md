@@ -18,8 +18,8 @@ billing) is next. The design is agreed and the architecture is frozen ([decision
   and rates, the dashboard and the project page, under a strict Content Security Policy. The audit log
   and the organisation settings have API endpoints but no page yet.
 - **Running it:** `docker compose up --build` starts the stack and seeds two demo organisations with
-  about 2,000 time entries ([runbook](docs/runbook.md) §3). `pnpm verify` runs what CI runs;
-  `pnpm test:e2e` runs the browser journeys against the stack.
+  about 2,000 time entries ([runbook](docs/runbook.md) §3). `pnpm verify` runs CI's checks;
+  `pnpm test:e2e` runs the browser journeys against the stack, which CI also does.
 
 This README will describe the system in full as it gets built (P11-01).
 

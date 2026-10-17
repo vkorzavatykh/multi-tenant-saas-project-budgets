@@ -295,6 +295,7 @@ The provider is OpenAI; the model is chosen at the start of M3 from the evaluati
 | Clients, people and rates | Catalogue management |
 | Imports | Upload, history, row errors |
 | Members | Members, roles, invitations |
+| Organisation settings | Name, time zone, and the currency until the first rate exists (owners) |
 | Billing | Plan, limits, checkout, billing portal |
 | Audit log | Changes, newest first |
 

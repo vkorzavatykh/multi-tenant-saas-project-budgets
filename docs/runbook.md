@@ -138,7 +138,7 @@ The amounts don't depend on the day the seed ran; the burn rate and runway do.
 nvm use                     # Node.js version from .nvmrc
 pnpm dev                    # Vite dev server with hot reload, after building what the web app imports;
                             # API and worker keep running in Compose
-pnpm verify                 # exactly what CI runs: the steps of .github/workflows/ci.yml, in order (install
+pnpm verify                 # exactly what CI's verify job runs: its steps in .github/workflows/ci.yml (install
                             # check, format, lint, typecheck, unit and integration tests, build)
 actionlint                  # checks the workflow file before it is pushed; CI runs on GitHub (ADR-022)
 pnpm format                 # rewrite files with Prettier (pnpm format:check only reports)

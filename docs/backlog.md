@@ -272,7 +272,7 @@ Details: [runbook.md](runbook.md) §1.
   the project page and a deep-link reload; journey 2 invites a new address, follows the Mailpit links
   through sign-up and verification, accepts, and removes the member again so the demo stays as seeded.
   Any console error fails a journey, so a CSP violation does (checked with an injected `<style>`). Their
-  lint and typecheck are in `pnpm verify`; the journeys need the stack, so CI doesn't run them yet.
+  lint and typecheck are in `pnpm verify`; CI runs the journeys since P5-06.
 - [x] **P5-05** **M1 checkpoint.** From a fresh clone: `docker compose up` works and `pnpm verify` is
   green. README status updated.
   AC: the checklist in [runbook](runbook.md) §3 passes from a fresh clone in an empty directory.
@@ -281,6 +281,18 @@ Details: [runbook.md](runbook.md) §1.
   brought the API and worker up healthy. `pnpm test:e2e` passed its three journeys (the Acme owner's
   figures, the Globex owner seeing nothing of Acme on any page, an invitation) and `pnpm verify` passed
   all seven CI steps. A new journey automates the cross-tenant step of the checklist.
+
+Added after the M1 checkpoint (2026-10-17, owner's request):
+
+- [ ] **P5-06** CI runs the Playwright journeys: an `e2e` job builds the images, starts the Compose stack
+  with the seed and runs `pnpm test:e2e`; on failure it prints the stack's logs and keeps the traces.
+  AC: the job passes on GitHub; `pnpm verify` still reads only the `verify` job.
+- [ ] **P5-07** Web page: the audit log, for owners and admins, newest first, a page at a time (`before`).
+  Members don't get the link (ACC-01, the API refuses them anyway).
+  AC: AUD-03 through the UI; a page test per role; the page is in the e2e console check.
+- [ ] **P5-08** Web page: organisation settings for owners: name and time zone, and the currency until the
+  first rate exists (the API's 409 explained).
+  AC: the domain §4 row; ACC-01 (admins and members don't get the page); page tests.
 
 ## Phase 6 — Imports, background jobs, alerts (M2)
 
