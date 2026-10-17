@@ -74,14 +74,17 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # `--wait` treats a one-off container that has exited as a failure, even with code 0, so it waits
+      # for the long-running services only (and their dependencies, migrate among them); the seed is
+      # started next and waited for on its own.
       - name: Start the stack
         run: |
           cp .env.example .env
-          docker compose up --build --detach --wait --wait-timeout 300
+          docker compose up --build --detach --wait --wait-timeout 300 api worker web
 
-      # `--wait` covers the services with health checks; the one-off seed is waited for here.
-      - name: Wait for the seed
+      - name: Seed the demo data
         run: |
+          docker compose up --detach seed
           for attempt in $(seq 1 90); do
             state=$(docker compose ps --all --format '{{.State}} {{.ExitCode}}' seed)
             case "$state" in
