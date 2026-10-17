@@ -14,6 +14,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:integration": "turbo run test:integration",
+    "test:e2e": "pnpm --filter @project-budgets/e2e test:e2e",
     "build": "turbo run build",
     "verify": "node scripts/verify.mjs",
     "db:generate": "pnpm --filter @project-budgets/db db:generate",

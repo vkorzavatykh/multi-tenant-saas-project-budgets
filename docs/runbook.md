@@ -145,7 +145,8 @@ pnpm format                 # rewrite files with Prettier (pnpm format:check onl
 pnpm lint                   # ESLint in every package (pnpm typecheck and pnpm build likewise, through Turborepo)
 pnpm test                   # unit tests
 pnpm test:integration       # integration tests against a real PostgreSQL (Testcontainers; Docker must run)
-pnpm test:e2e               # Playwright against the running Compose stack
+pnpm test:e2e               # Playwright against the running Compose stack (seeded); once per machine:
+                            # pnpm --filter @project-budgets/e2e exec playwright install chromium
 pnpm generate               # the API's OpenAPI document and the typed client in packages/contracts (not
                             # committed; build, lint, typecheck and tests regenerate them first)
 pnpm db:generate            # generate a migration from the Drizzle schema; then review the SQL and add

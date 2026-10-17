@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - e2e
 
 # `pnpm add` writes exact versions; every dependency is pinned (AGENTS.md).
 savePrefix: ''

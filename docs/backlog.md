@@ -265,8 +265,14 @@ Details: [runbook.md](runbook.md) §1.
   current. The test asserts WEB-01's totals (also in the runbook), checks every project against the pure
   functions, the mid-project rate change, the roles, sign-in and that a second run creates nothing. The
   seed lives in apps/server rather than packages/db, since it uses Better Auth.
-- [ ] **P5-04** Playwright: (1) a seeded owner signs in and the dashboard shows the expected consumption;
+- [x] **P5-04** Playwright: (1) a seeded owner signs in and the dashboard shows the expected consumption;
   (2) an invitation is sent, read from Mailpit and accepted.
+  Done 2026-10-17: an `e2e/` workspace package, run with `pnpm test:e2e` against the Compose stack (the
+  built app behind nginx with its headers). Journey 1 checks WEB-01's seeded figures on the dashboard and
+  the project page and a deep-link reload; journey 2 invites a new address, follows the Mailpit links
+  through sign-up and verification, accepts, and removes the member again so the demo stays as seeded.
+  Any console error fails a journey, so a CSP violation does (checked with an injected `<style>`). Their
+  lint and typecheck are in `pnpm verify`; the journeys need the stack, so CI doesn't run them yet.
 - [ ] **P5-05** **M1 checkpoint.** From a fresh clone: `docker compose up` works and `pnpm verify` is
   green. README status updated.
   AC: the checklist in [runbook](runbook.md) §3 passes from a fresh clone in an empty directory.

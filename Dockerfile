@@ -1,5 +1,6 @@
 # Two images from one workspace build:
-#   server  the API, the worker and the one-off migrate task; the command picks the role (ADR-002)
+#   server  the API, the worker and the one-off migrate and seed tasks; the command picks the role
+#           (ADR-002)
 #   web     the built web app behind nginx, the local edge (ADR-009)
 # Base images are pinned by exact version; Node.js matches .nvmrc.
 

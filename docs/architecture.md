@@ -82,6 +82,7 @@ packages/
   db/                  Drizzle schema, SQL migrations, RLS policies, roles, large-seed script
   contracts/           OpenAPI document and the generated typed client used by web
   config/              shared TypeScript and lint configuration
+e2e/                   Playwright journeys against the running Compose stack
 infra/                 AWS CDK app (M3)
 docs/                  domain, architecture, decisions, security, runbook, investigations
 Dockerfile             the server image (API, worker, migrate) and the web image (nginx)

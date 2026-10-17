@@ -1,0 +1,9 @@
+{
+  "extends": "@project-budgets/config/tsconfig/node.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["*.ts", "tests"]
+}

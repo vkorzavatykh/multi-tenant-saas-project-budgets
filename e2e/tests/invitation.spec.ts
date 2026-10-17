@@ -1,0 +1,41 @@
+import { demoPassword, expect, linkFromEmail, signIn, test, watchConsole } from './support.js';
+
+test('an invitation is sent, read from Mailpit and accepted', async ({ page, browser }) => {
+  const invitee = `e2e-${String(Date.now())}@example.test`;
+
+  // The Acme Studio owner invites a new address as a member.
+  await signIn(page, 'alice.novak@acme-studio.test', demoPassword());
+  await page.getByRole('link', { name: 'Members' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(invitee);
+  await page.getByRole('button', { name: 'Send invitation' }).click();
+  await expect(page.getByRole('cell', { name: invitee })).toBeVisible();
+
+  // The invitee opens the link from the email, has no account yet, signs up and confirms the address.
+  const context = await browser.newContext();
+  const guest = await context.newPage();
+  const errors = watchConsole(guest);
+  await guest.goto(await linkFromEmail(invitee, /http:\/\/[^\s]+\/invitations\/accept\?token=\S+/));
+  await expect(guest.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await guest.getByRole('link', { name: 'Create an account' }).click();
+  await guest.getByLabel('Name', { exact: true }).fill('Ellis Example');
+  await guest.getByLabel('Email').fill(invitee);
+  await guest.getByLabel('Password').fill('correct horse battery staple');
+  await guest.getByRole('button', { name: 'Create account' }).click();
+  await expect(guest.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+  await guest.goto(await linkFromEmail(invitee, /http:\/\/[^\s]+\/api\/auth\/verify-email\?\S+/));
+
+  // Back at the invitation, signed in: accepting opens Acme Studio.
+  await expect(guest.getByRole('heading', { name: 'Join an organisation' })).toBeVisible();
+  await guest.getByRole('button', { name: 'Accept invitation' }).click();
+  await expect(guest.getByRole('heading', { name: 'Acme Studio' })).toBeVisible();
+  expect(errors).toEqual([]);
+  await context.close();
+
+  // The owner sees the new member, then removes them, so the demo data stays as seeded.
+  await page.reload();
+  const row = page.getByRole('row').filter({ hasText: invitee });
+  await expect(row).toContainText('member');
+  page.once('dialog', (dialog) => void dialog.accept());
+  await row.getByRole('button', { name: 'Remove' }).click();
+  await expect(row).toHaveCount(0);
+});
