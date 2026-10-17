@@ -196,13 +196,26 @@ These are the manual versions of the automated tests, for demonstration and scre
 | Rate change (RATE-03, CALC-05, ALR-02) | Lower a rate for a person on a project above 90% | "Recalculating", then new totals; the 90% alert resolves |
 | Plan downgrade (BIL-06) | With 5 active projects on Pro, cancel in the billing portal | Everything readable; creating or reactivating a project is refused with an explanation |
 
-Job state (adjust to the pg-boss schema of the pinned version in [P6-08](backlog.md#phase-6--imports-background-jobs-alerts-m2)):
+Job state, with pg-boss 12.37.1's tables:
 
 ```sql
 -- as app_owner (or the postgres superuser), locally:
 --   docker compose exec postgres psql -U postgres -d project_budgets
 SELECT name, state, count(*) FROM pgboss.job GROUP BY name, state ORDER BY name, state;
 ```
+
+A job that keeps failing is retried (3 times, backing off from 5 seconds) and then lands in its queue's
+dead letter queue, `import.process.dead` or `project.recalculate.dead`, as a `created` job with the same
+data and the failed job's error (P6-08's test shows this):
+
+```sql
+SELECT name, source_name, created_on, data, source_output
+FROM pgboss.job WHERE name LIKE '%.dead' ORDER BY created_on DESC;
+```
+
+A dead-lettered `project.recalculate` leaves its projects marked as recalculating with their previous
+valuation; any later recalculation of them (a rate change, an import) clears the mark once the cause is
+fixed. Dead-lettered imports are rare: the worker records an import that can't complete as `failed`.
 
 An organisation's imports run in upload order, so a failed `import.process` job holds back that
 organisation's later imports. The worker avoids this by recording an import that can't be completed as

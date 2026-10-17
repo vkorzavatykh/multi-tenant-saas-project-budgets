@@ -399,8 +399,12 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   browser, labelled as Excel labels a CSV, and follows it to done with its rejected row and the download.
   The journeys now sign in Alice and Gary once and reuse the sessions: four journeys signing in at once
   went over Better Auth's three sign-ins per ten seconds.
-- [ ] **P6-08** Dead letters: a job that always fails ends in the dead letter queue after its retries.
+- [x] **P6-08** Dead letters: a job that always fails ends in the dead letter queue after its retries.
   AC: visible through the runbook query ([runbook](runbook.md) §5).
+  Done 2026-10-17: the test sends `project.recalculate` a payload no attempt can run (a project ID that
+  isn't a UUID), with the retries shortened for that job; the worker fails it three times, pg-boss marks
+  it failed and copies it to `project.recalculate.dead`, and the runbook's query shows both. The runbook
+  now lists the dead letters with their errors and says what a dead-lettered job leaves behind.
 
 ## Phase 7 — Billing (M2)
 
