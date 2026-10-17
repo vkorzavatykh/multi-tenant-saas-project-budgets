@@ -261,6 +261,13 @@ sequenceDiagram
     K->>P: tenant context, upsert subscriptions, audit (BIL-02)
 ```
 
+- Starting checkout runs under the organisation's billing lock (an advisory lock of its own, so imports
+  don't hold it up): the first checkout creates the organisation's Stripe customer and its
+  `subscriptions` row, later ones reuse them. A previous checkout that is still open is expired, so only
+  one can be paid; one already paid for a subscription not yet confirmed here refuses the new checkout,
+  as does a subscription that hasn't ended (BIL-07).
+- Without `STRIPE_SECRET_KEY` the API starts with billing switched off: the billing endpoints answer
+  503 and everything else works, as in CI.
 - The webhook handler only verifies, stores and enqueues, so Stripe gets a quick 200.
 - The worker never trusts the event's copy of the subscription. It fetches the current state from Stripe,
   so the order of events doesn't matter (BIL-02).

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { SubmitEvent } from 'react';
 import { useOutletContext } from 'react-router';
+import { BillingCard } from '@/components/billing-card';
 import { ErrorAlert, PageMessage } from '@/components/page-state';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,7 +25,12 @@ export function SettingsPage() {
       </PageMessage>
     );
   }
-  return <SettingsForm organisation={organisation} />;
+  return (
+    <div className="space-y-6">
+      <SettingsForm organisation={organisation} />
+      {can(organisation, 'manageBilling') && <BillingCard organisation={organisation} />}
+    </div>
+  );
 }
 
 function SettingsForm({ organisation }: { organisation: Organisation }) {

@@ -1,7 +1,7 @@
 // What the app sells, in Stripe test mode (domain §8): one product, Pro, with one monthly price, and the
 // billing portal's configuration. The setup script (`pnpm stripe:setup`) creates whatever is missing and
 // leaves the rest alone. Each object is found by something of ours: the product by its fixed ID, the
-// price by its lookup key and the portal configuration by its metadata.
+// price by its lookup key and the portal configuration by its metadata. The API finds them the same way.
 import type Stripe from 'stripe';
 import { isMissing } from './stripe.js';
 
@@ -25,6 +25,26 @@ export interface Catalog {
   product: CatalogItem;
   price: CatalogItem;
   portalConfiguration: CatalogItem;
+}
+
+/** The Pro plan's active monthly price, or undefined before the setup has run. */
+export async function findPrice(stripe: Stripe): Promise<Stripe.Price | undefined> {
+  return (await stripe.prices.list({ lookup_keys: [PRO_PRICE_LOOKUP_KEY], active: true })).data[0];
+}
+
+/** The billing portal configuration the setup created, or undefined before it has run. */
+export async function findPortalConfiguration(
+  stripe: Stripe,
+): Promise<Stripe.BillingPortal.Configuration | undefined> {
+  for await (const configuration of stripe.billingPortal.configurations.list({
+    active: true,
+    limit: 100,
+  })) {
+    if (configuration.metadata?.app === STRIPE_METADATA.app) {
+      return configuration;
+    }
+  }
+  return undefined;
 }
 
 /** Creates the missing catalogue objects; a second run finds them all and creates nothing. */
@@ -101,13 +121,9 @@ function priceProblem(price: Stripe.Price): string | undefined {
 }
 
 async function ensurePortalConfiguration(stripe: Stripe): Promise<CatalogItem> {
-  for await (const configuration of stripe.billingPortal.configurations.list({
-    active: true,
-    limit: 100,
-  })) {
-    if (configuration.metadata?.app === STRIPE_METADATA.app) {
-      return { id: configuration.id, created: false };
-    }
+  const existing = await findPortalConfiguration(stripe);
+  if (existing) {
+    return { id: existing.id, created: false };
   }
   // One paid plan: the portal updates the payment method and cancels, and there's nothing to switch to.
   const created = await stripe.billingPortal.configurations.create({

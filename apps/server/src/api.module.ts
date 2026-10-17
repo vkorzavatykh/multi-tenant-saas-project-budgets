@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { AlertsModule } from './modules/alerts/alerts.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { BillingModule } from './modules/billing/billing.module.js';
+import { StripeModule } from './modules/billing/stripe.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ConsumptionModule } from './modules/consumption/consumption.module.js';
 import { DatabaseModule } from './modules/database/database.module.js';
@@ -32,6 +34,8 @@ import { TenancyModule } from './modules/tenancy/tenancy.module.js';
     JobsModule.forRoot({ supervise: false }),
     ImportsModule,
     AlertsModule,
+    StripeModule,
+    BillingModule,
   ],
 })
 export class ApiModule {}

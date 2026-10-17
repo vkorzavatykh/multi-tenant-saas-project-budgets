@@ -417,8 +417,18 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   archived or changed price stops it instead of making a second one. Run twice against the test-mode
   account: created, then all three found. The client refuses keys that aren't test-mode keys. The `stripe`
   SDK is pinned to 23.0.0 (API version 2026-09-30.endive).
-- [ ] **P7-02** Checkout and billing portal endpoints, owner only.
+- [x] **P7-02** Checkout and billing portal endpoints, owner only.
   AC: BIL-07.
+  Done 2026-10-17: migration 0014 adds `subscriptions` (one row per organisation, RLS forced, no DELETE).
+  `POST /billing/checkout` creates the organisation's Stripe customer the first time (its metadata holds
+  the organisation ID) under a billing lock of its own, expires a previous open session, and refuses
+  while a subscription hasn't ended or a paid checkout awaits confirmation; `POST /billing/portal` opens
+  the portal with the setup's configuration; `GET /billing` shows the state to every member. Without a
+  Stripe key billing is off (503). API tests against the fake Stripe: owners only, one customer even for
+  two checkouts at once (fails without the lock), no checkout for six live statuses, again after
+  `canceled` and `incomplete_expired`. The owner's Settings page has *Plan and billing*. Checked live in
+  test mode through nginx: two checkouts and the portal; Stripe shows one customer with the
+  organisation's ID, the first session expired and the second open on the Pro price.
 - [ ] **P7-03** Webhook endpoint: raw body, signature check, store, enqueue.
   AC: BIL-03, BIL-04.
 - [ ] **P7-04** `billing.stripe-event`: resolve the tenant through the `SECURITY DEFINER` function, fetch the

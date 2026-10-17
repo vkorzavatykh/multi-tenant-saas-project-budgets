@@ -17,7 +17,10 @@ export interface StripeResponse {
   body: unknown;
 }
 
-type Handler = (request: StripeRequest, match: RegExpExecArray) => StripeResponse;
+type Handler = (
+  request: StripeRequest,
+  match: RegExpExecArray,
+) => StripeResponse | Promise<StripeResponse>;
 
 export class FakeStripe {
   readonly requests: StripeRequest[] = [];

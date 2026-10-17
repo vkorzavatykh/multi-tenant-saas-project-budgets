@@ -76,6 +76,8 @@ services:
       SMTP_URL: smtp://mailpit:1025
       # Uploaded CSV files (ADR-014), on a volume the worker reads too.
       FILE_STORAGE_DIR: /data/files
+      # Stripe in test mode (runbook §4). Empty switches billing off; everything else still works.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
     volumes:
       - files:/data/files
     ports:

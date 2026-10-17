@@ -191,6 +191,10 @@ stripe listen --forward-to localhost:3000/api/billing/webhook
   do rather than creating a second one. The printed IDs contain part of the Stripe account ID: keep them
   out of commits and issues.
 
+- **Checkout and the portal:** the api service reads `STRIPE_SECRET_KEY` from `.env` (restart it after
+  setting the key; without one, billing is switched off). An owner finds *Plan and billing* on the
+  Settings page: *Upgrade to Pro* opens Stripe Checkout and *Manage billing* the billing portal; both
+  come back to the Settings page.
 - Pay with Stripe's test card `4242 4242 4242 4242`, any future date, any CVC.
 - **Lifecycle check with a test clock ([P7-06](backlog.md#phase-7--billing-m2)):** create a test clock in the Stripe dashboard, subscribe a
   customer attached to it, then advance the clock past the renewal date, switch to a failing test card and

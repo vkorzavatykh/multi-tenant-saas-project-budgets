@@ -72,6 +72,9 @@ const suite: Record<string, IsolationCase> = {
   'DELETE /api/orgs/:organisationId/invitations/:invitationId': {
     params: (b) => ({ invitationId: b.invitationId }),
   },
+  'GET /api/orgs/:organisationId/billing': {},
+  'POST /api/orgs/:organisationId/billing/checkout': {},
+  'POST /api/orgs/:organisationId/billing/portal': {},
   'GET /api/orgs/:organisationId/audit-log': {
     rowsOf: (body, b) =>
       (body as AuditPageDto).items
