@@ -7,6 +7,8 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { AuditPageDto } from './modules/audit/audit.controller.js';
 import type { ClientDto, PersonDto, ProjectDto } from './modules/catalog/catalog.dto.js';
 import type { DashboardDto } from './modules/consumption/consumption.dto.js';
+import { CSV_HEADER } from './modules/imports/csv-file.js';
+import type { ImportDto, ImportPageDto } from './modules/imports/imports.dto.js';
 import type { RateDto } from './modules/rates/rates.dto.js';
 import type { InvitationDto } from './modules/invitations/invitations.dto.js';
 import type { MemberDto } from './modules/memberships/memberships.dto.js';
@@ -26,6 +28,7 @@ interface Target {
   projectId: string;
   personId: string;
   rateId: string;
+  importId: string;
   auditEntryIds: string[];
 }
 
@@ -35,6 +38,8 @@ interface IsolationCase {
   body?: unknown;
   /** A body that refers to B's records, such as a project for B's client. */
   bodyFromB?: (b: Target) => unknown;
+  /** A multipart form, for uploads. */
+  form?: () => FormData;
   /** For a list: the IDs in A's response that belong to B. Must always be empty. */
   rowsOf?: (body: unknown, b: Target) => string[];
 }
@@ -128,6 +133,17 @@ const suite: Record<string, IsolationCase> = {
     body: { rate: '1.00' },
   },
   'DELETE /api/orgs/:organisationId/rates/:rateId': { params: (b) => ({ rateId: b.rateId }) },
+  'GET /api/orgs/:organisationId/imports': {
+    rowsOf: (body, b) =>
+      (body as ImportPageDto).items.map((i) => i.id).filter((id) => id === b.importId),
+  },
+  'POST /api/orgs/:organisationId/imports': { form: () => csvForm('planted.csv') },
+  'GET /api/orgs/:organisationId/imports/:importId': {
+    params: (b) => ({ importId: b.importId }),
+  },
+  'GET /api/orgs/:organisationId/imports/:importId/file': {
+    params: (b) => ({ importId: b.importId }),
+  },
   'GET /api/orgs/:organisationId/dashboard': {
     rowsOf: (body, b) =>
       (body as DashboardDto).projects.map((p) => p.id).filter((id) => id === b.projectId),
@@ -139,6 +155,19 @@ const suite: Record<string, IsolationCase> = {
     params: (b) => ({ projectId: b.projectId }),
   },
 };
+
+function csvForm(name: string): FormData {
+  const form = new FormData();
+  form.append('source', 'isolation');
+  form.append(
+    'file',
+    new Blob([`${CSV_HEADER.join(',')}\nT-1,2026-01-15,someone@example.test,X-1,1.00,\n`], {
+      type: 'text/csv',
+    }),
+    name,
+  );
+  return form;
+}
 
 const pool = new Pool({ connectionString: inject('databaseUrls').runtime });
 let api: TestApi;
@@ -167,7 +196,7 @@ async function call(
   });
   const response = await api.request(method, path, {
     cookie: user.cookie,
-    body: testCase.body ?? testCase.bodyFromB?.(b),
+    body: testCase.form?.() ?? testCase.body ?? testCase.bodyFromB?.(b),
   });
   const text = await response.text();
   return { status: response.status, body: text ? (JSON.parse(text) as unknown) : undefined };
@@ -190,6 +219,7 @@ async function snapshot(): Promise<unknown> {
     rates: (await read(`/people/${b.personId}/rates`)) as RateDto[],
     dashboard: ((await read('/dashboard')) as DashboardDto).projects,
     entries: await read(`/projects/${b.projectId}/entries`),
+    imports: ((await read('/imports')) as ImportPageDto).items,
   };
 }
 
@@ -272,6 +302,12 @@ beforeAll(async () => {
     await lockOrganisation(tx, organisationB);
     await recalculateProject(tx, organisationB, catalogueOfB.project.id);
   });
+  const importOfB = (await (
+    await api.request('POST', `/api/orgs/${organisationB}/imports`, {
+      cookie: userB.cookie,
+      body: csvForm('b-secrets.csv'),
+    })
+  ).json()) as ImportDto;
   const auditOfB = (await (
     await api.request('GET', `/api/orgs/${organisationB}/audit-log`, { cookie: userB.cookie })
   ).json()) as AuditPageDto;
@@ -283,6 +319,7 @@ beforeAll(async () => {
     projectId: catalogueOfB.project.id,
     personId: catalogueOfB.person.id,
     rateId: catalogueOfB.rate.id,
+    importId: importOfB.id,
     auditEntryIds: auditOfB.items.map((entry) => entry.id),
   };
   snapshotOfB = await snapshot();

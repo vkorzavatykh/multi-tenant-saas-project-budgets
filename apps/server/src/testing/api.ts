@@ -1,4 +1,7 @@
 import { randomBytes } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Pool } from 'pg';
@@ -8,6 +11,7 @@ import { AUTH_SETTINGS, type AuthSettings } from '../modules/auth/auth-settings.
 import { Clock } from '../modules/consumption/clock.js';
 import { DATABASE_POOL } from '../modules/database/database.module.js';
 import { EMAIL_SENDER, type EmailSender } from '../modules/email/email-sender.js';
+import { FileStorage, LocalFileStorage } from '../modules/storage/file-storage.js';
 
 /** The origin the browser uses, as in Compose (nginx). */
 export const WEB_ORIGIN = 'http://localhost:3000';
@@ -17,7 +21,7 @@ export const DEV_ORIGIN = 'http://localhost:5173';
 export interface TestApi {
   app: INestApplication;
   baseUrl: string;
-  /** A request as the web app makes it: same origin, JSON body. */
+  /** A request as the web app makes it: same origin, a JSON body or a multipart form. */
   request(
     method: string,
     path: string,
@@ -37,6 +41,8 @@ export async function startApi(options: {
   secret?: string;
   /** The current time, to fix "today" (CALC-04). */
   now?: () => Date;
+  /** Where uploads go; by default a new temporary directory. */
+  storage?: FileStorage;
 }): Promise<TestApi> {
   const settings: AuthSettings = {
     secret: options.secret ?? randomBytes(32).toString('hex'),
@@ -55,6 +61,8 @@ export async function startApi(options: {
     .useValue(options.email ?? noEmail)
     .overrideProvider(Clock)
     .useValue({ now: options.now ?? (() => new Date()) })
+    .overrideProvider(FileStorage)
+    .useValue(options.storage ?? new LocalFileStorage(mkdtempSync(join(tmpdir(), 'uploads-'))))
     .compile();
   const app = configureApi(moduleRef.createNestApplication({ logger: false, bodyParser: false }));
   await app.listen(0, '127.0.0.1');
@@ -64,15 +72,18 @@ export async function startApi(options: {
     app,
     baseUrl,
     request(method, path, { body, cookie, headers } = {}) {
+      // A form goes as multipart, with the boundary fetch sets; anything else as JSON.
+      const form = body instanceof FormData;
       return fetch(`${baseUrl}${path}`, {
         method,
         headers: {
           origin: WEB_ORIGIN,
-          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          ...(body === undefined || form ? {} : { 'content-type': 'application/json' }),
           ...(cookie ? { cookie } : {}),
           ...headers,
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body:
+          body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
       });
     },
     close: () => app.close(),

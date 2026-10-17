@@ -27,6 +27,8 @@ FROM node:24.21.0-trixie-slim AS server
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=server-build /out ./
+# Uploaded files (ADR-014): Compose mounts a volume here, which takes this directory's owner.
+RUN mkdir -p /data/files && chown node:node /data/files
 USER node
 CMD ["node", "--enable-source-maps", "dist/main.api.js"]
 

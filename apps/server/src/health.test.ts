@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { latestBundledMigration } from '@project-budgets/db';
@@ -9,6 +10,7 @@ import { ApiModule } from './api.module.js';
 import { AUTH_SETTINGS, type AuthSettings } from './modules/auth/auth-settings.js';
 import { DATABASE_POOL } from './modules/database/database.module.js';
 import { EMAIL_SENDER, type EmailSender } from './modules/email/email-sender.js';
+import { FileStorage, LocalFileStorage } from './modules/storage/file-storage.js';
 import { configureWorker } from './worker.js';
 import { WorkerModule } from './worker.module.js';
 
@@ -53,6 +55,8 @@ describe('health endpoints', () => {
       .useValue(authSettings)
       .overrideProvider(EMAIL_SENDER)
       .useValue(noEmail)
+      .overrideProvider(FileStorage)
+      .useValue(new LocalFileStorage(tmpdir()))
       .compile();
     app = configure(moduleRef.createNestApplication({ logger: false, bodyParser: false }));
     await app.listen(0, '127.0.0.1');

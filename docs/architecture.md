@@ -330,7 +330,8 @@ The provider is OpenAI; the model is chosen at the start of M3 from the evaluati
 
 For UI work, `pnpm dev` runs the Vite dev server on port 5173 with the same `/api` proxy and hot reload.
 Stripe webhooks reach the local API through `stripe listen` (Stripe CLI), run when billing is being worked
-on. Uploaded files live on a named volume.
+on. Uploaded files live on a named volume (`files`, at `FILE_STORAGE_DIR`) that the API and the worker
+both mount; nginx accepts request bodies up to 11 MB for `/api` and answers anything larger with JSON.
 
 ### AWS (M3, ADR-016)
 

@@ -317,8 +317,17 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
 
 ## Phase 6 — Imports, background jobs, alerts (M2)
 
-- [ ] **P6-01** Storage adapter (local volume) and the upload endpoint with limits.
+- [x] **P6-01** Storage adapter (local volume) and the upload endpoint with limits.
   AC: IMP-08, TEN-06.
+  Done 2026-10-17: migration 0009 (`app.imports`: status, counts, uploader; FORCE RLS; no DELETE).
+  `FileStorage` with a local implementation: keys only of the form `org/{id}/imports/{id}.csv`, written
+  atomically, mode 600. `POST …/imports` (owners and admins; multipart `source` and `file`) checks the whole
+  file before storing anything: `.csv` with a text type (415), at most 10 MB (413, multer stops reading),
+  UTF-8, valid CSV, the exact header, at most 100,000 rows (400). Then the file is stored, the import
+  recorded as queued and the upload audited. `GET …/imports` (cursor), `GET …/imports/{id}` and
+  `GET …/imports/{id}/file`, which opens the file only after finding the import under the tenant context;
+  all four are in the isolation suite. nginx allowed only 1 MB by default: `/api` now takes 11 MB and
+  answers a larger body with JSON. The queue arrives with P6-02, so uploads stay queued until then.
 - [ ] **P6-02** `import.process`: streaming parse, validation codes, row errors, upsert by key, revisions,
   revaluation and recalculation in one transaction under the organisation lock. The first queue, so it
   brings the pg-boss migration ([spike](spike.md) §3); decide whether `key_strict_fifo` keeps upload order,

@@ -74,6 +74,10 @@ services:
       BETTER_AUTH_TRUSTED_ORIGINS: http://localhost:5173
       # Verification and invitation emails go to Mailpit (ADR-019); read them at http://localhost:8025.
       SMTP_URL: smtp://mailpit:1025
+      # Uploaded CSV files (ADR-014), on a volume the worker reads too.
+      FILE_STORAGE_DIR: /data/files
+    volumes:
+      - files:/data/files
     ports:
       - '3001:3001'
     depends_on:
@@ -97,6 +101,9 @@ services:
     environment:
       DATABASE_URL: *runtime-database-url
       HEALTH_PORT: '3002'
+      FILE_STORAGE_DIR: /data/files
+    volumes:
+      - files:/data/files
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -133,3 +140,4 @@ services:
 
 volumes:
   postgres-data:
+  files:

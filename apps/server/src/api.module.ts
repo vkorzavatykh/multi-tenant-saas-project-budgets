@@ -5,10 +5,12 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ConsumptionModule } from './modules/consumption/consumption.module.js';
 import { DatabaseModule } from './modules/database/database.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { ImportsModule } from './modules/imports/imports.module.js';
 import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { MembershipsModule } from './modules/memberships/memberships.module.js';
 import { OrganisationsModule } from './modules/organisations/organisations.module.js';
 import { RatesModule } from './modules/rates/rates.module.js';
+import { StorageModule } from './modules/storage/storage.module.js';
 import { TenancyModule } from './modules/tenancy/tenancy.module.js';
 
 @Module({
@@ -24,6 +26,8 @@ import { TenancyModule } from './modules/tenancy/tenancy.module.js';
     CatalogModule,
     RatesModule,
     ConsumptionModule,
+    StorageModule,
+    ImportsModule,
   ],
 })
 export class ApiModule {}
