@@ -262,12 +262,18 @@ it('IMP-05 a worker killed in the middle of an import leaves nothing; the retry 
     expect((await outcome(crashed.id)).entries).toEqual([]);
 
     // Recovery: maintenance finds the job whose worker stopped sending heartbeats and retries it. The
-    // test ages the heartbeat instead of waiting 30 seconds for it.
+    // test ages the heartbeat instead of waiting 30 seconds for it. It also makes the queue's check due:
+    // pg-boss checks a queue at most once a minute, counted across every instance in the database, and
+    // a worker of another test file supervises this file's queues too, so it may just have checked.
     worker = await startWorker({ databaseUrl: inject('databaseUrls').runtime, storage, queues });
     await pool.query(
       `UPDATE pgboss.job SET heartbeat_on = now() - interval '1 hour'
          WHERE name = $1 AND state = 'active' AND data->>'importId' = $2`,
       [queues.importProcess, started.id],
+    );
+    await pool.query(
+      'UPDATE pgboss.queue SET monitor_claim_on = NULL, monitor_on = NULL WHERE name = $1',
+      [queues.importProcess],
     );
     await worker.get(PgBoss).supervise(queues.importProcess);
     const retried = await until(
