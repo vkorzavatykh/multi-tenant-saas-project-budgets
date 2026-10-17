@@ -44,6 +44,15 @@ export class RatesRepository {
       .orderBy(desc(rates.effectiveFrom), rates.projectId);
   }
 
+  /** The rates set for one project, overriding the people's default rates there (RATE-02). */
+  listForProject(projectId: string): Promise<RateDto[]> {
+    return this.tx
+      .select(columns)
+      .from(rates)
+      .where(eq(rates.projectId, projectId))
+      .orderBy(rates.personId, desc(rates.effectiveFrom));
+  }
+
   async find(id: string): Promise<RateDto | undefined> {
     const [rate] = await this.tx.select(columns).from(rates).where(eq(rates.id, id));
     return rate;

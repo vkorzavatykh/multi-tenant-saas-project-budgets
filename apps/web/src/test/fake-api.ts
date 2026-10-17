@@ -8,6 +8,8 @@ export interface Reply {
 export interface RecordedRequest {
   method: string;
   path: string;
+  /** The query string, such as `?limit=50&cursor=…`. */
+  search: string;
   body: unknown;
 }
 
@@ -15,14 +17,15 @@ export interface RecordedRequest {
  * Replaces `fetch` with answers keyed by "METHOD /path", for the API and Better Auth alike, and records
  * every request. A request without an answer fails the test with a 500 that names it.
  */
-export function fakeApi(routes: Record<string, Reply | ((body: unknown) => Reply)>) {
+export function fakeApi(routes: Record<string, Reply | ((body: unknown, url: URL) => Reply)>) {
   const requests: RecordedRequest[] = [];
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
-    const { pathname } = new URL(request.url);
+    const url = new URL(request.url);
+    const { pathname } = url;
     const text = await request.text();
     const body: unknown = text ? JSON.parse(text) : undefined;
-    requests.push({ method: request.method, path: pathname, body });
+    requests.push({ method: request.method, path: pathname, search: url.search, body });
     const route = routes[`${request.method} ${pathname}`];
     if (!route) {
       return Response.json(
@@ -30,7 +33,7 @@ export function fakeApi(routes: Record<string, Reply | ((body: unknown) => Reply
         { status: 500 },
       );
     }
-    const reply = typeof route === 'function' ? route(body) : route;
+    const reply = typeof route === 'function' ? route(body, url) : route;
     const status = reply.status ?? 200;
     return status === 204
       ? new Response(null, { status })

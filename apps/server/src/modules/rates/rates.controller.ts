@@ -49,6 +49,20 @@ export class PersonRatesController {
 }
 
 @ApiTags('rates')
+@TenantController('projects/:projectId/rates')
+export class ProjectRatesController {
+  constructor(private readonly rates: RatesService) {}
+
+  @Get()
+  @RequirePermission('view')
+  @ApiOperation({ summary: "The project's rates, which override the people's default rates there" })
+  @ApiOkResponse({ type: [RateDto] })
+  list(@Param('projectId', id) projectId: string): Promise<RateDto[]> {
+    return this.rates.listForProject(projectId);
+  }
+}
+
+@ApiTags('rates')
 @TenantController('rates')
 export class RatesController {
   constructor(private readonly rates: RatesService) {}

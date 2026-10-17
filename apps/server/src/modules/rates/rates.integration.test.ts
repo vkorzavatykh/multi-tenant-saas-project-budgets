@@ -90,6 +90,28 @@ describe('rates', () => {
     ]);
   });
 
+  it('lists a project’s rates, and nothing for a project that doesn’t exist', async () => {
+    const { base, project, rates } = await organisation();
+    await call(owner, 'POST', rates, { rate: '80', effectiveFrom: '2026-01-01' });
+    const projectRate = (
+      await call(owner, 'POST', rates, {
+        rate: '120',
+        effectiveFrom: '2026-03-01',
+        projectId: project.id,
+      })
+    ).body as RateDto;
+
+    const listed = await call(member, 'GET', `${base}/projects/${project.id}/rates`);
+    const missing = await call(
+      member,
+      'GET',
+      `${base}/projects/00000000-0000-4000-8000-000000000000/rates`,
+    );
+
+    expect(listed).toEqual({ status: 200, body: [projectRate] });
+    expect(missing.status).toBe(404);
+  });
+
   it('RATE-01 two rates in one scope can’t start on the same date', async () => {
     const { project, rates, base } = await organisation();
     await call(owner, 'POST', rates, { rate: '80', effectiveFrom: '2026-01-01' });

@@ -15,7 +15,12 @@ export class RateDto {
   @ApiProperty({ format: 'uuid' })
   personId!: string;
 
-  @ApiProperty({ format: 'uuid', nullable: true, description: "Null: the person's default rate" })
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: "Null: the person's default rate",
+  })
   projectId!: string | null;
 
   @ApiProperty({ example: '85.00', description: 'Per hour, decimal string, 2 decimals' })
@@ -27,6 +32,7 @@ export class RateDto {
 
 export class CreateRateDto {
   @ApiPropertyOptional({
+    type: String,
     format: 'uuid',
     nullable: true,
     description: "A project, for a project rate; left out or null for the person's default rate",

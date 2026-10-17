@@ -246,7 +246,15 @@ Details: [runbook.md](runbook.md) §1.
   `OrganisationDto` now carries the caller's `permissions`, which the UI uses to hide actions. Page tests
   cover each flow; a browser run against Compose went through sign-up, the Mailpit link, invitation and
   acceptance with no console errors or CSP violations. The overview gives way to the dashboard in P5-02.
-- [ ] **P5-02** Web pages: clients, projects, people and rates, dashboard, project page.
+- [x] **P5-02** Web pages: clients, projects, people and rates, dashboard, project page.
+  Done 2026-10-17: the dashboard replaces the overview; the project page shows the figures, a weekly
+  chart (SVG, with a table for screen readers), the project's rates, the entries a page at a time and,
+  for managers, its settings and archiving. Clients, projects (status filter in the URL), people, and a
+  person's rates with adding, changing and deleting. Amounts are formatted from the API's strings without
+  passing through a float. New endpoint `GET …/projects/{id}/rates` (in the isolation suite). A test now
+  fails when an API property has no type in the OpenAPI document: three nullable fields came out as
+  empty objects in the client and are fixed. A browser run against Compose added a client, project,
+  person and rate, and the dashboard showed the expected consumption, burn rate and runway.
 - [ ] **P5-03** Seed: two fictional organisations; users for each role and one user in both organisations;
   projects, rates including a rate change in the middle of a project, about 2,000 entries.
   AC: known expected totals for one seeded project, asserted by a test.

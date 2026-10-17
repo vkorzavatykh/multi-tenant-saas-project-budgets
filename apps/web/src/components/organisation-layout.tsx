@@ -83,8 +83,11 @@ function Header({ current }: { current: Organisation | undefined }) {
         {current && (
           <nav className="flex gap-4 text-sm" aria-label="Organisation">
             <HeaderLink to={`/orgs/${current.id}`} end>
-              Overview
+              Dashboard
             </HeaderLink>
+            <HeaderLink to={`/orgs/${current.id}/projects`}>Projects</HeaderLink>
+            <HeaderLink to={`/orgs/${current.id}/clients`}>Clients</HeaderLink>
+            <HeaderLink to={`/orgs/${current.id}/people`}>People</HeaderLink>
             <HeaderLink to={`/orgs/${current.id}/members`}>Members</HeaderLink>
           </nav>
         )}

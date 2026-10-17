@@ -51,7 +51,7 @@ export class AuditEntryDto {
   @ApiProperty()
   entity!: string;
 
-  @ApiProperty({ nullable: true })
+  @ApiProperty({ type: String, nullable: true })
   entityId!: string | null;
 
   @ApiProperty({ type: 'object', additionalProperties: true })

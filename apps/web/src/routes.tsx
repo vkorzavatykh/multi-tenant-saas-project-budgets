@@ -4,11 +4,16 @@ import { PageMessage } from '@/components/page-state';
 import { RequireSession } from '@/components/require-session';
 import { AcceptInvitationPage } from '@/pages/accept-invitation';
 import { CheckEmailPage } from '@/pages/check-email';
+import { ClientsPage } from '@/pages/clients';
 import { CreateOrganisationPage } from '@/pages/create-organisation';
+import { DashboardPage } from '@/pages/dashboard';
 import { HomePage } from '@/pages/home';
 import { MembersPage } from '@/pages/members';
 import { NotFoundPage } from '@/pages/not-found';
-import { OrganisationOverviewPage } from '@/pages/organisation-overview';
+import { PeoplePage } from '@/pages/people';
+import { PersonPage } from '@/pages/person';
+import { ProjectPage } from '@/pages/project';
+import { ProjectsPage } from '@/pages/projects';
 import { SignInPage } from '@/pages/sign-in';
 import { SignUpPage } from '@/pages/sign-up';
 
@@ -32,7 +37,12 @@ export const routes: RouteObject[] = [
             path: '/orgs/:organisationId',
             element: <OrganisationLayout />,
             children: [
-              { index: true, element: <OrganisationOverviewPage /> },
+              { index: true, element: <DashboardPage /> },
+              { path: 'projects', element: <ProjectsPage /> },
+              { path: 'projects/:projectId', element: <ProjectPage /> },
+              { path: 'clients', element: <ClientsPage /> },
+              { path: 'people', element: <PeoplePage /> },
+              { path: 'people/:personId', element: <PersonPage /> },
               { path: 'members', element: <MembersPage /> },
             ],
           },

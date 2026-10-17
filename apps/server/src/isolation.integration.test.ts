@@ -120,6 +120,9 @@ const suite: Record<string, IsolationCase> = {
     params: (b) => ({ personId: b.personId }),
     body: { rate: '1.00', effectiveFrom: '2026-01-15' },
   },
+  'GET /api/orgs/:organisationId/projects/:projectId/rates': {
+    params: (b) => ({ projectId: b.projectId }),
+  },
   'PATCH /api/orgs/:organisationId/rates/:rateId': {
     params: (b) => ({ rateId: b.rateId }),
     body: { rate: '1.00' },

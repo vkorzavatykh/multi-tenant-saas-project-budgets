@@ -20,6 +20,14 @@ export class RatesService {
     return this.rates.listForPerson(personId);
   }
 
+  async listForProject(projectId: string): Promise<RateDto[]> {
+    // Another organisation's project is simply not found (TEN-03).
+    if (!(await this.catalog.findProject(projectId))) {
+      throw new NotFoundException('No such project');
+    }
+    return this.rates.listForProject(projectId);
+  }
+
   async create(personId: string, input: CreateRateDto): Promise<RateDto> {
     await this.requirePerson(personId);
     const projectId = input.projectId ?? null;

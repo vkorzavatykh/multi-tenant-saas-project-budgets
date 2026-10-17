@@ -38,7 +38,7 @@ const invitation = {
 
 function setUp(
   role: 'owner' | 'admin' | 'member',
-  extra: Record<string, Reply | ((body: unknown) => Reply)> = {},
+  extra: Record<string, Reply | ((body: unknown, url: URL) => Reply)> = {},
 ) {
   const organisation = organisationOf('org-1', 'Acme Studio', role);
   return fakeApi({

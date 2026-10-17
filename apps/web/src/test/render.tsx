@@ -16,3 +16,16 @@ export function renderApp(path: string) {
   const location = () => router.state.location.pathname + router.state.location.search;
   return { router, location, user: userEvent.setup() };
 }
+
+/**
+ * Text as Testing Library compares it: it collapses the DOM's whitespace, including the no-break spaces
+ * some locales put in amounts, but not the expected string's.
+ */
+export function shown(text: string): string {
+  return text.replace(/\s+/g, ' ');
+}
+
+/** A pattern that finds the text inside a longer one, compared as `shown` does. */
+export function including(text: string): RegExp {
+  return new RegExp(shown(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+}

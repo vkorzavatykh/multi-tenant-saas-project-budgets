@@ -1,6 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+
+// findBy… and waitFor wait up to 5 s instead of 1: the whole app renders in each test, and a busy CI
+// runner or a parallel `pnpm verify` can take longer than a second for the first page.
+configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => {
   cleanup();
