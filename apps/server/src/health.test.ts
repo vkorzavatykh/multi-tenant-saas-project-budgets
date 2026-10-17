@@ -24,6 +24,7 @@ const idleBoss = {
   start: () => Promise.resolve(),
   stop: () => Promise.resolve(),
   createQueue: () => Promise.resolve(),
+  updateQueue: () => Promise.resolve(),
   work: () => Promise.resolve('worker'),
 } as unknown as PgBoss;
 

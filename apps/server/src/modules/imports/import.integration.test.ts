@@ -114,7 +114,7 @@ function entriesOf(organisationId: string) {
 beforeAll(async () => {
   storage = new LocalFileStorage(await mkdtemp(join(tmpdir(), 'import-')));
   api = await startApi({ pool, storage, queues, secret });
-  worker = await startWorker({ pool, storage, queues });
+  worker = await startWorker({ databaseUrl: inject('databaseUrls').runtime, storage, queues });
   owner = await signedInUser(api, pool, 'Olga');
 });
 
@@ -285,7 +285,11 @@ describe('one organisation’s imports', () => {
       // The stored file changes after the upload's checks: the import can't run it (a permanent error).
       await storage.put(importFileKey(id, broken.id), Buffer.from('not,the,header\n'));
 
-      const ownWorker = await startWorker({ pool, storage, queues: ownQueues });
+      const ownWorker = await startWorker({
+        databaseUrl: inject('databaseUrls').runtime,
+        storage,
+        queues: ownQueues,
+      });
       try {
         const failed = await finished(base, broken.id, ownApi);
         const done = await finished(base, next.id, ownApi);

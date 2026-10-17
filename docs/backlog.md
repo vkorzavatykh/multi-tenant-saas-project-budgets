@@ -346,9 +346,18 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   suite). The integration tests run the real worker application on queues of their own, so parallel test
   files don't take each other's jobs. A live import on Compose finished with the expected counts and row
   errors.
-- [ ] **P6-03** Failure test: the worker process is killed in the middle of an import; after the retry the
+- [x] **P6-03** Failure test: the worker process is killed in the middle of an import; after the retry the
   result equals an uninterrupted run, with no partial data in between.
   AC: IMP-05.
+  Done 2026-10-17: the test runs the worker build (`dist/main.worker.js`) as a process and holds a row lock
+  that the import's recalculation needs, so the worker is provably in the middle of its transaction: it
+  waits in the write of the totals, after the entries' upserts. Nothing of the import is visible; the
+  process is killed with SIGKILL; its connections end and nothing was committed. Maintenance then retries
+  the job (the test ages its heartbeat instead of waiting), and the result equals the same file imported
+  without interruption in another organisation: counts, entries and totals. The import queue now has a
+  30-second heartbeat, so a dead worker's import is retried within about a minute rather than after the
+  15-minute expiry, and queue options are applied on every start so a change reaches existing databases.
+  `test:integration` builds first.
 - [ ] **P6-04** Concurrency test: two imports uploaded at the same time.
   AC: IMP-06, CALC-06.
 - [ ] **P6-05** Rate change → `project.recalculate` job, replacing the synchronous path from P4-03;

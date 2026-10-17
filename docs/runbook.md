@@ -144,7 +144,8 @@ actionlint                  # checks the workflow file before it is pushed; CI r
 pnpm format                 # rewrite files with Prettier (pnpm format:check only reports)
 pnpm lint                   # ESLint in every package (pnpm typecheck and pnpm build likewise, through Turborepo)
 pnpm test                   # unit tests
-pnpm test:integration       # integration tests against a real PostgreSQL (Testcontainers; Docker must run)
+pnpm test:integration       # integration tests against a real PostgreSQL (Testcontainers; Docker must run);
+                            # builds first, since the IMP-05 test runs the worker build as a process
 pnpm test:e2e               # Playwright against the running Compose stack (seeded); once per machine:
                             # pnpm --filter @project-budgets/e2e exec playwright install chromium
 pnpm generate               # the API's OpenAPI document and the typed client in packages/contracts (not
@@ -190,7 +191,7 @@ These are the manual versions of the automated tests, for demonstration and scre
 
 | Drill | Steps | Expected |
 |---|---|---|
-| Worker crash during an import (IMP-05) | Upload the large sample file; while the import shows `running`, run `docker compose kill worker`; then `docker compose start worker` | The import finishes once; counts equal an uninterrupted run; no partial data was ever visible |
+| Worker crash during an import (IMP-05) | Upload the large sample file; while the import shows `running`, run `docker compose kill worker`; then `docker compose start worker` | Within about a minute (the job's 30-second heartbeat, then maintenance) the import is retried and finishes once; counts equal an uninterrupted run; no partial data was ever visible |
 | Concurrent imports (IMP-06) | Upload two overlapping files within a second | Both finish; the totals equal running them one after another |
 | Rate change (RATE-03, CALC-05, ALR-02) | Lower a rate for a person on a project above 90% | "Recalculating", then new totals; the 90% alert resolves |
 | Plan downgrade (BIL-06) | With 5 active projects on Pro, cancel in the billing portal | Everything readable; creating or reactivating a project is refused with an explanation |

@@ -38,8 +38,9 @@ export class JobsModule implements OnModuleInit, OnModuleDestroy {
       module: JobsModule,
       providers: [
         { provide: JOBS_OPTIONS, useValue: options },
-        // Tests that run a worker replace it with prefixed names, so they don't take each other's jobs.
-        { provide: JobQueues, useValue: new JobQueues() },
+        // Unset in production. Tests that run a worker use a prefix of their own, so they don't take each
+        // other's jobs: in-process ones replace this provider, a worker process gets JOB_QUEUE_PREFIX.
+        { provide: JobQueues, useFactory: () => new JobQueues(process.env.JOB_QUEUE_PREFIX ?? '') },
         {
           provide: PgBoss,
           inject: [DATABASE_POOL, JOBS_OPTIONS],

@@ -20,7 +20,7 @@
       "dependsOn": ["^build", "generate"]
     },
     "test:integration": {
-      "dependsOn": ["^build", "generate"],
+      "dependsOn": ["^build", "generate", "build"],
       "cache": false,
       "passThroughEnv": ["DOCKER_*", "TESTCONTAINERS_*"]
     },
