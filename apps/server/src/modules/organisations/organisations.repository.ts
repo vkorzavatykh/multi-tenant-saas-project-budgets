@@ -9,6 +9,9 @@ import type {
   UpdateOrganisationDto,
 } from './organisations.dto.js';
 
+/** An organisation with the caller's role; the service adds what the role permits. */
+export type OrganisationRow = Omit<OrganisationDto, 'permissions'>;
+
 export class SlugTakenError extends Error {
   constructor() {
     super('The slug is taken');
@@ -28,7 +31,7 @@ export class OrganisationsRepository {
   constructor(private readonly context: TenantContext) {}
 
   /** Creates an organisation with the current user as its owner. */
-  async create(input: CreateOrganisationDto): Promise<OrganisationDto> {
+  async create(input: CreateOrganisationDto): Promise<OrganisationRow> {
     const { transaction, userId, userEmail } = this.context.user;
     const id = randomUUID();
     // The new organisation becomes the tenant context first: its row and the owner's membership are
@@ -56,7 +59,7 @@ export class OrganisationsRepository {
   }
 
   /** The organisations the current user belongs to, with their role in each. */
-  listMine(): Promise<OrganisationDto[]> {
+  listMine(): Promise<OrganisationRow[]> {
     const { transaction, userId } = this.context.user;
     return transaction
       .select({ ...columns, role: memberships.role })
@@ -67,7 +70,7 @@ export class OrganisationsRepository {
   }
 
   /** The current tenant, with the caller's role. */
-  async current(): Promise<OrganisationDto> {
+  async current(): Promise<OrganisationRow> {
     const { transaction, organisationId, role } = this.context.current;
     const [organisation] = await transaction
       .select(columns)
@@ -88,7 +91,7 @@ export class OrganisationsRepository {
     return rows.length > 0;
   }
 
-  async update(changes: UpdateOrganisationDto): Promise<OrganisationDto> {
+  async update(changes: UpdateOrganisationDto): Promise<OrganisationRow> {
     const { transaction, organisationId } = this.context.current;
     const set = Object.fromEntries(
       Object.entries({

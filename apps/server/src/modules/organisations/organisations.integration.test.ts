@@ -58,9 +58,22 @@ describe('creating and listing organisations', () => {
     const id = (created.body as OrganisationDto).id;
     const read = await call(outsider, 'GET', `/api/orgs/${id}`);
 
+    const permissions = [
+      'view',
+      'requestExplanation',
+      'manageCatalog',
+      'uploadImports',
+      'acknowledgeAlerts',
+      'manageMembers',
+      'manageOwners',
+      'manageBilling',
+      'readAuditLog',
+      'editSettings',
+    ];
+
     expect(created.status).toBe(201);
-    expect(created.body).toEqual({ id, ...input, role: 'owner' });
-    expect(read).toEqual({ status: 200, body: { id, ...input, role: 'owner' } });
+    expect(created.body).toEqual({ id, ...input, role: 'owner', permissions });
+    expect(read).toEqual({ status: 200, body: { id, ...input, role: 'owner', permissions } });
   });
 
   it('lists only the organisations the user belongs to, with their role in each', async () => {
@@ -112,7 +125,13 @@ describe('switching to an organisation', () => {
     const read = await call(member, 'GET', `/api/orgs/${team}`);
 
     expect(read.status).toBe(200);
-    expect(read.body).toMatchObject({ id: team, name: 'Team', role: 'member' });
+    expect(read.body).toMatchObject({
+      id: team,
+      name: 'Team',
+      role: 'member',
+      // ACC-01: what the UI may offer a member (docs/domain.md §4).
+      permissions: ['view', 'requestExplanation'],
+    });
   });
 
   it('TEN-01 anyone else gets 404', async () => {

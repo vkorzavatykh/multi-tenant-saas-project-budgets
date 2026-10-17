@@ -275,6 +275,14 @@ The provider is OpenAI; the model is chosen at the start of M3 from the evaluati
 - A typed client generated from the API's OpenAPI document keeps web and API in step. The API serves the
   document at `/api/openapi.json`; the build regenerates it and the client (`packages/contracts`) before
   the web app is type-checked, so a changed API contract fails the web app's typecheck.
+- The UI hides what the user may not do from the `permissions` the API sends with each organisation,
+  computed from the same matrix it enforces, so the web app keeps no copy of it (ACC-01).
+- The CSP allows styles from files only (`style-src 'self'`, [security](security.md) §5). Components that
+  inject `<style>` elements at run time, such as the scroll lock behind Radix's Dialog, Select and
+  DropdownMenu, or toast libraries, would be blocked, so the pages use native `<select>`, inline forms and
+  the browser's confirmation dialog instead.
+- Page tests run in jsdom with Testing Library against a fake `fetch` that records every request, so a
+  test sees the exact calls a page makes to the API and to Better Auth.
 
 | Page | Purpose |
 |---|---|

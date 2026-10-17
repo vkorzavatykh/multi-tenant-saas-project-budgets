@@ -237,7 +237,15 @@ Details: [runbook.md](runbook.md) §1.
 
 ## Phase 5 — Web UI, seed, CI → M1 checkpoint
 
-- [ ] **P5-01** Web pages: identity, organisation switcher and creation, members, invitations.
+- [x] **P5-01** Web pages: identity, organisation switcher and creation, members, invitations.
+  Done 2026-10-17: React Router, TanStack Query, Tailwind CSS and shadcn/ui components (none that inject
+  `<style>` at run time, so the CSP stays strict); Better Auth's client for sign-up, sign-in, the email
+  link and sign-out. Pages: sign in and up with a return path (only paths inside the app), check email,
+  accept invitation (signed-out invitees sign in or up and come back), start page (last organisation,
+  first one, or create one), switcher, overview, members (role changes, removal, leaving) and invitations.
+  `OrganisationDto` now carries the caller's `permissions`, which the UI uses to hide actions. Page tests
+  cover each flow; a browser run against Compose went through sign-up, the Mailpit link, invitation and
+  acceptance with no console errors or CSP violations. The overview gives way to the dashboard in P5-02.
 - [ ] **P5-02** Web pages: clients, projects, people and rates, dashboard, project page.
 - [ ] **P5-03** Seed: two fictional organisations; users for each role and one user in both organisations;
   projects, rates including a rate change in the middle of a project, about 2,000 entries.

@@ -11,7 +11,8 @@ memberships and roles, invitations, the audit log, and tenant isolation by the a
 PostgreSQL row-level security, each proven by tests (the isolation suite covers every tenant endpoint).
 The domain is in the API too: clients, projects with budgets, people, effective-dated rates, stored
 valuation with project totals recalculated on every rate change, and the dashboard and project read
-models (consumed %, burn rate, runway). The web pages come next. `docker compose up --build`
+models (consumed %, burn rate, runway). The web app covers sign-up and sign-in, organisations, members
+and invitations; the catalogue pages and the dashboard come next. `docker compose up --build`
 starts the stack ([runbook](docs/runbook.md) §3). This README will describe the system as it gets built.
 
 ## Overview

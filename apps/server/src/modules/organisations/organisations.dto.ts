@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
-import type { Role } from '../tenancy/permissions.js';
+import { PERMISSIONS, type Permission, type Role } from '../tenancy/permissions.js';
 
 // ISO 4217 currencies and IANA time zones as Node's Intl knows them; Intl lists UTC only as an alias.
 const CURRENCIES = Intl.supportedValuesOf('currency');
@@ -68,4 +68,12 @@ export class OrganisationDto {
 
   @ApiProperty({ enum: ['owner', 'admin', 'member'], description: "The caller's role" })
   role!: Role;
+
+  @ApiProperty({
+    enum: Object.keys(PERMISSIONS),
+    isArray: true,
+    description:
+      'What the caller may do here (docs/domain.md §4). The UI hides the rest; the API checks every call',
+  })
+  permissions!: Permission[];
 }

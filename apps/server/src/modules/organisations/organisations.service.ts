@@ -1,11 +1,16 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { AuditLog } from '../audit/audit-log.js';
+import { permissionsOf } from '../tenancy/permissions.js';
 import type {
   CreateOrganisationDto,
   OrganisationDto,
   UpdateOrganisationDto,
 } from './organisations.dto.js';
-import { OrganisationsRepository } from './organisations.repository.js';
+import { type OrganisationRow, OrganisationsRepository } from './organisations.repository.js';
+
+function withPermissions(organisation: OrganisationRow): OrganisationDto {
+  return { ...organisation, permissions: permissionsOf(organisation.role) };
+}
 
 @Injectable()
 export class OrganisationsService {
@@ -28,15 +33,15 @@ export class OrganisationsService {
         timeZone: created.timeZone,
       },
     });
-    return created;
+    return withPermissions(created);
   }
 
-  listMine(): Promise<OrganisationDto[]> {
-    return this.organisations.listMine();
+  async listMine(): Promise<OrganisationDto[]> {
+    return (await this.organisations.listMine()).map(withPermissions);
   }
 
-  current(): Promise<OrganisationDto> {
-    return this.organisations.current();
+  async current(): Promise<OrganisationDto> {
+    return withPermissions(await this.organisations.current());
   }
 
   async update(changes: UpdateOrganisationDto): Promise<OrganisationDto> {
@@ -62,6 +67,6 @@ export class OrganisationsService {
         ),
       });
     }
-    return after;
+    return withPermissions(after);
   }
 }
