@@ -380,8 +380,17 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   until the job is done, then refreshing the entries. Tests: the state in between (no worker yet: previous
   valuation, marked), a delete, TEN-05, and the P4-03 tests now waiting for the worker. A live change on
   Compose was applied by the job about half a second after the request.
-- [ ] **P6-06** Alerts: evaluation after every recalculation; raise, resolve, acknowledge; dashboard list.
+- [x] **P6-06** Alerts: evaluation after every recalculation; raise, resolve, acknowledge; dashboard list.
   AC: ALR-01 … ALR-04.
+  Done 2026-10-17: migration 0013 (`app.alerts`: threshold 75, 90 or 100; one open alert per project and
+  threshold; acknowledged by whom; FORCE RLS, no DELETE). `evaluateAlerts()` runs at the end of
+  `recalculateProject()`, so imports, rate jobs and the seed all evaluate, and after a budget change;
+  "reached" is `consumed × 100 ≥ budget × threshold` in exact numeric, the same rule as the pure
+  `crossedThresholds()` with its property test. `GET …/alerts` (open, resolved or all) and
+  `POST …/alerts/{id}/acknowledge` (owners and admins; audited; the first acknowledgement stands; the
+  alert stays open), both in the isolation suite, where organisation B now has an open alert. The
+  dashboard lists the open alerts of active projects, with a warning when hours have no rate (ALR-03) and
+  Acknowledge for those allowed. A live rate change on Compose raised SHOP-10's 75% alert.
 - [ ] **P6-07** Web: imports page (upload, history, row errors), alerts, recalculating badge.
 - [ ] **P6-08** Dead letters: a job that always fails ends in the dead letter queue after its retries.
   AC: visible through the runbook query ([runbook](runbook.md) §5).

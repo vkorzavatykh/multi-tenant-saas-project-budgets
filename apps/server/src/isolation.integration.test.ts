@@ -4,6 +4,7 @@
 import { lockOrganisation, recalculateProject } from '@project-budgets/db';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import type { AlertDto } from './modules/alerts/alerts.dto.js';
 import type { AuditPageDto } from './modules/audit/audit.controller.js';
 import type { ClientDto, PersonDto, ProjectDto } from './modules/catalog/catalog.dto.js';
 import type { DashboardDto } from './modules/consumption/consumption.dto.js';
@@ -29,6 +30,7 @@ interface Target {
   personId: string;
   rateId: string;
   importId: string;
+  alertId: string;
   auditEntryIds: string[];
 }
 
@@ -147,6 +149,12 @@ const suite: Record<string, IsolationCase> = {
   'GET /api/orgs/:organisationId/imports/:importId/file': {
     params: (b) => ({ importId: b.importId }),
   },
+  'GET /api/orgs/:organisationId/alerts': {
+    rowsOf: (body, b) => (body as AlertDto[]).map((a) => a.id).filter((id) => id === b.alertId),
+  },
+  'POST /api/orgs/:organisationId/alerts/:alertId/acknowledge': {
+    params: (b) => ({ alertId: b.alertId }),
+  },
   'GET /api/orgs/:organisationId/dashboard': {
     rowsOf: (body, b) =>
       (body as DashboardDto).projects.map((p) => p.id).filter((id) => id === b.projectId),
@@ -223,6 +231,7 @@ async function snapshot(): Promise<unknown> {
     dashboard: ((await read('/dashboard')) as DashboardDto).projects,
     entries: await read(`/projects/${b.projectId}/entries`),
     imports: ((await read('/imports')) as ImportPageDto).items,
+    alerts: (await read('/alerts?status=all')) as AlertDto[],
   };
 }
 
@@ -298,7 +307,8 @@ beforeAll(async () => {
       projectId: catalogueOfB.project.id,
       personId: catalogueOfB.person.id,
       workDate: '2026-01-15',
-      hours: '7.50',
+      // 800 of a 1,000 budget at 80 an hour: B has an open 75% alert.
+      hours: '10.00',
     },
   ]);
   await inOrganisation(pool, organisationB, async (tx) => {
@@ -311,6 +321,12 @@ beforeAll(async () => {
       body: csvForm('b-secrets.csv'),
     })
   ).json()) as ImportDto;
+  const alertsOfB = (await (
+    await api.request('GET', `/api/orgs/${organisationB}/alerts`, { cookie: userB.cookie })
+  ).json()) as AlertDto[];
+  if (alertsOfB.length === 0) {
+    throw new Error('Organisation B needs an open alert for the alert cases to mean anything');
+  }
   const auditOfB = (await (
     await api.request('GET', `/api/orgs/${organisationB}/audit-log`, { cookie: userB.cookie })
   ).json()) as AuditPageDto;
@@ -323,6 +339,7 @@ beforeAll(async () => {
     personId: catalogueOfB.person.id,
     rateId: catalogueOfB.rate.id,
     importId: importOfB.id,
+    alertId: alertsOfB[0]?.id ?? '',
     auditEntryIds: auditOfB.items.map((entry) => entry.id),
   };
   snapshotOfB = await snapshot();

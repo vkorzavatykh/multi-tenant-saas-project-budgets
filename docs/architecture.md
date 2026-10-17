@@ -234,6 +234,9 @@ visible, or none of it is (IMP-05, CALC-05).
   models say they're recalculating. Deleting a rate only marks it deleted, so its entries keep their
   amounts until the job revalues them; the job then removes it (CALC-05). Any recalculation of a project,
   an import's included, clears its mark.
+- **Alerts** are evaluated at the end of every recalculation of a project, in its transaction, and when
+  its budget changes: a threshold reached gets an open alert, an open alert no longer reached is resolved
+  (ALR-01, ALR-02). A partial unique index keeps one open alert per project and threshold.
 - **Indexes** planned from the start: the unique import key (`organisation_id`, `source`, `external_id`)
   and (`organisation_id`, `project_id`, `work_date`) for consumption and burn-rate queries. Anything beyond
   that is added only when the performance investigation shows it's needed ([P9](backlog.md#phase-9--performance-investigation-m3)).

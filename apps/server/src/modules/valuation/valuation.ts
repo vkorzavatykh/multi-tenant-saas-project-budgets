@@ -103,3 +103,28 @@ export function roundForDisplay(amount: string | Big): string {
 export function roundPercentForDisplay(percent: Big): string {
   return percent.round(0, Big.roundHalfUp).toFixed(0);
 }
+
+/** The thresholds an alert is raised at, in percent of the budget (docs/domain.md §5). */
+export const ALERT_THRESHOLDS = [75, 90, 100] as const;
+
+/**
+ * ALR-01: the thresholds a project's consumption has reached: consumed × 100 ≥ budget × threshold, exact.
+ * Only valued amounts count (ALR-03); the evaluation in the database follows the same rule.
+ */
+export function crossedThresholds(consumedAmount: string, budgetAmount: string): number[] {
+  const consumed = new Big(consumedAmount).times(100);
+  return ALERT_THRESHOLDS.filter((threshold) =>
+    consumed.gte(new Big(budgetAmount).times(threshold)),
+  );
+}
+
+/** ALR-01, ALR-02: which alerts to raise and which open ones to resolve. */
+export function alertChanges(
+  crossed: readonly number[],
+  open: readonly number[],
+): { raise: number[]; resolve: number[] } {
+  return {
+    raise: crossed.filter((threshold) => !open.includes(threshold)),
+    resolve: open.filter((threshold) => !crossed.includes(threshold)),
+  };
+}

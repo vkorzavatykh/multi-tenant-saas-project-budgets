@@ -102,6 +102,15 @@ describe('describeEntry', () => {
     );
   });
 
+  it('describes acknowledged alerts and uploads', () => {
+    expect(entry('alert.acknowledged', { projectId: 'pr-web', threshold: 90 })).toBe(
+      'Acknowledged the 90% budget alert on WEB-01',
+    );
+    expect(entry('import.uploaded', { fileName: 'sept.csv', rowCount: 120, source: 'toggl' })).toBe(
+      'Uploaded sept.csv (120 rows, source toggl)',
+    );
+  });
+
   it('shows an action it doesn’t know by its name', () => {
     expect(entry('billing.subscription_updated', {})).toBe('billing.subscription_updated');
   });

@@ -22,9 +22,11 @@ const project = {
   recalculating: false,
 };
 
-function setUp(role: 'owner' | 'member', projects: unknown[]) {
+function setUp(role: 'owner' | 'member', projects: unknown[], alerts: unknown[] = []) {
   const organisation = organisationOf('org-1', 'Acme Studio', role);
-  fakeApi({
+  return fakeApi({
+    'GET /api/orgs/org-1/alerts': { body: alerts },
+    'POST /api/orgs/org-1/alerts/a-90/acknowledge': { body: {} },
     'GET /api/auth/get-session': { body: sessionOf(olga) },
     'GET /api/orgs': { body: [organisation] },
     'GET /api/orgs/org-1': { body: organisation },
@@ -89,5 +91,76 @@ describe('dashboard', () => {
       'href',
       '/orgs/org-1/projects',
     );
+  });
+});
+
+const alert = (id: string, threshold: number, overrides: Record<string, unknown> = {}) => ({
+  id,
+  projectId: 'p-web',
+  projectCode: 'WEB-01',
+  projectName: 'Website',
+  projectArchived: false,
+  threshold,
+  raisedAt: '2026-10-10T10:00:00.000Z',
+  resolvedAt: null,
+  acknowledgedAt: null,
+  acknowledgedBy: null,
+  consumedPercent: '92',
+  unvaluedHours: '0.00',
+  ...overrides,
+});
+
+describe('budget alerts on the dashboard', () => {
+  it('ALR-01 ALR-03 lists the open alerts of active projects, with a warning when hours have no rate', async () => {
+    setUp(
+      'member',
+      [project],
+      [
+        alert('a-90', 90, { unvaluedHours: '4.00' }),
+        alert('a-old', 75, { projectCode: 'OLD-01', projectName: 'Old', projectArchived: true }),
+      ],
+    );
+    renderApp('/orgs/org-1');
+
+    const list = await screen.findByRole('heading', { name: 'Budget alerts' });
+    const card = list.closest<HTMLElement>('[data-slot="card"]');
+    if (!card) {
+      throw new Error('The alerts aren’t in a card');
+    }
+    expect(within(card).getByText(/reached 90% of its budget/)).toBeInTheDocument();
+    expect(within(card).getByText(/May be understated/)).toBeInTheDocument();
+    expect(within(card).queryByText(/OLD-01/)).not.toBeInTheDocument();
+    // ACC-01: members can't acknowledge.
+    expect(within(card).queryByRole('button', { name: 'Acknowledge' })).not.toBeInTheDocument();
+  });
+
+  it('ALR-04 an owner acknowledges an alert; one acknowledged already shows by whom', async () => {
+    const api = setUp(
+      'owner',
+      [project],
+      [
+        alert('a-90', 90),
+        alert('a-75', 75, {
+          acknowledgedBy: { userId: 'u-adam', name: 'Adam' },
+          acknowledgedAt: '2026-10-11T10:00:00.000Z',
+        }),
+      ],
+    );
+    const { user } = renderApp('/orgs/org-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Acknowledge' }));
+
+    expect(screen.getByText('Acknowledged by Adam')).toBeInTheDocument();
+    expect(
+      api.requests.some((r) => r.method === 'POST' && r.path.endsWith('/a-90/acknowledge')),
+    ).toBe(true);
+  });
+
+  it('shows nothing when no alert is open', async () => {
+    setUp('owner', [project]);
+    renderApp('/orgs/org-1');
+
+    await screen.findByRole('link', { name: 'WEB-01 · Website' });
+    expect(screen.queryByRole('heading', { name: 'Budget alerts' })).not.toBeInTheDocument();
   });
 });

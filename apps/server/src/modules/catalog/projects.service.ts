@@ -54,6 +54,9 @@ export class ProjectsService {
     );
     const after = found(await duplicatesAsConflict(() => this.catalog.updateProject(id, changes)));
     const changed = FIELDS.filter((field) => before[field] !== after[field]);
+    if (changed.includes('budgetAmount')) {
+      await this.valuation.evaluateAlerts(id);
+    }
     if (changed.length > 0) {
       await this.audit.record({
         action: 'project.updated',

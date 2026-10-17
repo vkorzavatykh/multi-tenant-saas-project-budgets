@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { evaluateAlerts } from './alerts.js';
 import type { Transaction } from './database.js';
 
 /**
@@ -17,7 +18,8 @@ export async function lockOrganisation(tx: Transaction, organisationId: string):
  * either the old valuation or the new one, never a mix (ADR-012, CALC-05). An entry's rate follows
  * RATE-02, as `resolveRate()` does: the person's project rate on the entry's date, else their default
  * rate on that date, else none, in which case the entry stays unvalued (CALC-02). The amount is
- * hours × rate in exact numeric arithmetic (CALC-01). RLS limits everything to the current tenant.
+ * hours × rate in exact numeric arithmetic (CALC-01). The project's alerts are evaluated against the new
+ * totals in the same transaction (ALR-01, ALR-02). RLS limits everything to the current tenant.
  */
 export async function recalculateProject(
   tx: Transaction,
@@ -71,6 +73,9 @@ export async function recalculateProject(
           unvalued_hours = excluded.unvalued_hours,
           calculated_at = excluded.calculated_at,
           stale_since = null`);
+
+  // ALR-01, ALR-02: after every recalculation.
+  await evaluateAlerts(tx, organisationId, projectId);
 }
 
 /**

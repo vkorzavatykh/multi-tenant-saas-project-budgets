@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  evaluateAlerts,
   lockOrganisation,
   markProjectsStale,
   projectsAffectedByRate,
@@ -52,6 +53,12 @@ export class ValuationService {
     await this.boss.send(this.queues.projectRecalculate, job, {
       db: fromDrizzle(transaction, sql),
     });
+  }
+
+  /** ALR-01, ALR-02 after a budget change: the consumed % moved without a recalculation. */
+  async evaluateAlerts(projectId: string): Promise<void> {
+    const { transaction, organisationId } = this.context.current;
+    await evaluateAlerts(transaction, organisationId, projectId);
   }
 
   affectedByRate(personId: string, projectId: string | null): Promise<string[]> {

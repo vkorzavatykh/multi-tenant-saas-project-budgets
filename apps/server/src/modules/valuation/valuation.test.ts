@@ -2,7 +2,9 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import Big from 'big.js';
 import {
+  alertChanges,
   burnRatePerWeek,
+  crossedThresholds,
   burnRateWindowStart,
   consumedPercent,
   roundForDisplay,
@@ -206,6 +208,46 @@ describe('CALC-04 burn rate and runway', () => {
           );
 
           expect(runway && roundForDisplay(runway)).toBe(fromHundredths(hundredths));
+        },
+      ),
+    );
+  });
+});
+
+describe('alerts', () => {
+  it('ALR-01 a threshold counts once the consumption reaches it exactly', () => {
+    expect(crossedThresholds('7499.9999', '10000.00')).toEqual([]);
+    expect(crossedThresholds('7500.0000', '10000.00')).toEqual([75]);
+    expect(crossedThresholds('9000.0000', '10000.00')).toEqual([75, 90]);
+    expect(crossedThresholds('12000.0000', '10000.00')).toEqual([75, 90, 100]);
+    // A third of a budget that can't be split evenly: exact, so no rounding decides it.
+    expect(crossedThresholds('75.0000', '100.00')).toEqual([75]);
+    expect(crossedThresholds('74.9999', '100.00')).toEqual([]);
+  });
+
+  it('ALR-01 ALR-02 raises what is newly crossed and resolves what no longer is', () => {
+    expect(alertChanges([75, 90], [])).toEqual({ raise: [75, 90], resolve: [] });
+    expect(alertChanges([75], [75, 90, 100])).toEqual({ raise: [], resolve: [90, 100] });
+    expect(alertChanges([75, 90], [75])).toEqual({ raise: [90], resolve: [] });
+    expect(alertChanges([], [75])).toEqual({ raise: [], resolve: [75] });
+  });
+
+  it('ALR-01 property: the thresholds reached are exactly those integer arithmetic gives', () => {
+    fc.assert(
+      fc.property(
+        fc.bigInt({ min: 0n, max: 10n ** 12n }),
+        fc.bigInt({ min: 1n, max: 10n ** 10n }),
+        (consumedTenThousandths, budgetHundredths) => {
+          const crossed = crossedThresholds(
+            fromTenThousandths(consumedTenThousandths),
+            fromHundredths(budgetHundredths),
+          );
+          // consumed / 10^4 × 100 ≥ budget / 10^2 × t, multiplied out by 10^4.
+          const expected = [75, 90, 100].filter(
+            (t) => consumedTenThousandths * 100n >= budgetHundredths * BigInt(t) * 100n,
+          );
+
+          expect(crossed).toEqual(expected);
         },
       ),
     );

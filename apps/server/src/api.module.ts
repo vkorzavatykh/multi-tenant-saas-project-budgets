@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AlertsModule } from './modules/alerts/alerts.module.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
@@ -30,6 +31,7 @@ import { TenancyModule } from './modules/tenancy/tenancy.module.js';
     StorageModule,
     JobsModule.forRoot({ supervise: false }),
     ImportsModule,
+    AlertsModule,
   ],
 })
 export class ApiModule {}

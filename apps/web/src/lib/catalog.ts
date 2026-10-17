@@ -136,3 +136,15 @@ export function auditQuery(organisationId: string) {
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 }
+
+export function alertsQuery(organisationId: string) {
+  return queryOptions({
+    queryKey: [...organisationKey(organisationId), 'alerts', 'open'],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/orgs/{organisationId}/alerts', {
+          params: { path: { organisationId }, query: { status: 'open' } },
+        }),
+      ),
+  });
+}

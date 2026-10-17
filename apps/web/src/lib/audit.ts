@@ -100,6 +100,12 @@ export function describeEntry(entry: AuditEntry, names: AuditNames, currency: st
       return `Added ${rateOwner()} of ${value('rate', data.rate)} from ${value('effectiveFrom', data.effectiveFrom)}`;
     case 'rate.updated':
       return `Changed ${rateOwner()}: ${changes(['rate', 'effectiveFrom'])}`;
+    case 'alert.acknowledged':
+      return `Acknowledged the ${String(data.threshold)}% budget alert on ${
+        names.project(text(data.projectId)) ?? 'a project'
+      }`;
+    case 'import.uploaded':
+      return `Uploaded ${text(data.fileName)} (${String(data.rowCount)} rows, source ${text(data.source)})`;
     case 'rate.deleted':
       return `Deleted ${rateOwner()} of ${value('rate', data.rate)} from ${value('effectiveFrom', data.effectiveFrom)}`;
     default:
