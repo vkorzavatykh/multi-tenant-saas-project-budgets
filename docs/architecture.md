@@ -266,6 +266,9 @@ sequenceDiagram
   so the order of events doesn't matter (BIL-02).
 - Plan changes and cancellations happen in the Stripe billing portal; the same webhook path picks them up.
 - The effective plan (BIL-01) is computed from `subscriptions` whenever a limit is checked.
+- What the app sells lives in Stripe, created by `pnpm stripe:setup` ([runbook](runbook.md) §4): the Pro
+  product under a fixed ID, its monthly price under a lookup key, and a billing portal configuration
+  marked by metadata. The API finds them the same way, so no Stripe object IDs are configured.
 
 ## 8. AI explanation flow (M3)
 

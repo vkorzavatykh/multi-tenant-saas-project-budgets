@@ -256,7 +256,7 @@ week, Monday to Sunday.
 | Active projects | up to 3 | no limit |
 | Members | no limit | no limit |
 | AI explanations | — | up to 50 per month |
-| Price | 0 | an illustrative monthly price in Stripe **test mode** only |
+| Price | 0 | EUR 19 a month, illustrative, in Stripe **test mode** only |
 
 Archived projects don't count towards the limit. Seat-based pricing, trials and several paid plans are out
 of scope.

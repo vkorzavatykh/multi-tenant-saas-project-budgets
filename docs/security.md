@@ -70,7 +70,8 @@ a bootstrap step with the master secret does the same ([M3](architecture.md#1-sc
 | OpenAI API key ([M3](architecture.md#1-scope-and-milestones)) | `.env` | Secrets Manager |
 
 ECS tasks read secrets through task definition secret references; nothing secret is baked into the image
-or written to logs.
+or written to logs. The Stripe client refuses any key that isn't a test-mode key (`sk_test_…` or
+`rk_test_…`) before it makes a request, so a live key can't be used by mistake.
 
 ## 4. Tenant isolation in depth
 

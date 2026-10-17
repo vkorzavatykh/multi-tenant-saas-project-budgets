@@ -171,11 +171,25 @@ same), and remove it afterwards with `docker compose -p project-budgets-fresh do
 ## 4. Billing locally (M2)
 
 ```bash
+pnpm stripe:setup                                          # the catalogue in test mode; safe to rerun
 stripe login
-pnpm stripe:setup                                          # product and price in test mode; safe to rerun
 stripe listen --forward-to localhost:3000/api/billing/webhook
 # copy the printed signing secret into STRIPE_WEBHOOK_SECRET in .env and restart the api service
 ```
+
+- **`pnpm stripe:setup`** builds the server and runs with `STRIPE_SECRET_KEY` from `.env`; it refuses
+  anything but a test-mode key. It creates what's missing and prints, for each object, `created` or
+  `already there, left as it is`:
+
+  | Object | Found by | Settings |
+  |---|---|---|
+  | Product *Project Budgets Pro* | its ID, `project_budgets_pro` | — |
+  | Price | lookup key `project_budgets_pro_monthly` | EUR 19.00 a month |
+  | Billing portal configuration | metadata `app=project-budgets` | update the payment method, see invoices, cancel at the end of the period; no plan switching |
+
+  If the product or the price was archived or changed in the dashboard, the script stops and says what to
+  do rather than creating a second one. The printed IDs contain part of the Stripe account ID: keep them
+  out of commits and issues.
 
 - Pay with Stripe's test card `4242 4242 4242 4242`, any future date, any CVC.
 - **Lifecycle check with a test clock ([P7-06](backlog.md#phase-7--billing-m2)):** create a test clock in the Stripe dashboard, subscribe a

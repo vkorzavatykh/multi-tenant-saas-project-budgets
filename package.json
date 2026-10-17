@@ -18,6 +18,7 @@
     "build": "turbo run build",
     "verify": "node scripts/verify.mjs",
     "db:generate": "pnpm --filter @project-budgets/db db:generate",
+    "stripe:setup": "turbo run build --filter=@project-budgets/server --output-logs=errors-only && node --env-file=.env --enable-source-maps apps/server/dist/main.stripe-setup.js",
     "generate": "turbo run generate"
   },
   "devDependencies": {

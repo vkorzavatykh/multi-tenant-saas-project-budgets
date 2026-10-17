@@ -408,8 +408,15 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
 
 ## Phase 7 — Billing (M2)
 
-- [ ] **P7-01** Stripe setup script: product and price in test mode, found by lookup key.
+- [x] **P7-01** Stripe setup script: product and price in test mode, found by lookup key.
   AC: running it twice creates nothing new.
+  Done 2026-10-17: `pnpm stripe:setup` creates the Pro product (fixed ID), its EUR 19 monthly price (lookup
+  key) and a billing portal configuration (found by metadata), since Stripe opens no portal session in test
+  mode without one. Unit tests run it twice against a fake Stripe API on localhost that the real SDK talks
+  to (`src/testing/stripe.ts`, for the later billing tests too): the second run creates nothing, and an
+  archived or changed price stops it instead of making a second one. Run twice against the test-mode
+  account: created, then all three found. The client refuses keys that aren't test-mode keys. The `stripe`
+  SDK is pinned to 23.0.0 (API version 2026-09-30.endive).
 - [ ] **P7-02** Checkout and billing portal endpoints, owner only.
   AC: BIL-07.
 - [ ] **P7-03** Webhook endpoint: raw body, signature check, store, enqueue.
