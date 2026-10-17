@@ -218,6 +218,8 @@ T-10021,2026-09-14,anna@example.com,WEB-01,2.50,Checkout page fixes
 
 - UTF-8, comma-separated, quoting as in RFC 4180, header row required and exactly as above.
 - The **source** label is chosen at upload (lowercase letters, digits, `-`), not taken from the file.
+- Rows are numbered as in a spreadsheet: row 1 is the header, row 2 the first entry. Each rejected row is
+  reported once, with the first problem found in the order of the table below.
 
 | Code | Rejected when |
 |---|---|

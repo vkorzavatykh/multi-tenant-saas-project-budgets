@@ -6,12 +6,21 @@ import {
   NotFoundException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
+import { sql } from '@project-budgets/db';
+import { fromDrizzle, PgBoss } from 'pg-boss';
 import { decodeCursor, encodeCursor } from '../../cursor.js';
 import { AuditLog } from '../audit/audit-log.js';
+import { type ImportJob, JobQueues } from '../jobs/jobs.js';
 import { FileNotFoundError, FileStorage, importFileKey } from '../storage/file-storage.js';
 import { TenantContext } from '../tenancy/tenant-context.js';
 import { checkCsvFile, ImportFileError } from './csv-file.js';
-import type { ImportDto, ImportPageDto, ImportQueryDto } from './imports.dto.js';
+import type {
+  ImportDto,
+  ImportPageDto,
+  ImportQueryDto,
+  RowErrorPageDto,
+  RowErrorQueryDto,
+} from './imports.dto.js';
 import { type ImportRow, ImportsRepository } from './imports.repository.js';
 
 /** The part of an uploaded file the service needs (multer's file object). */
@@ -35,11 +44,13 @@ export class ImportsService {
     private readonly storage: FileStorage,
     private readonly audit: AuditLog,
     private readonly tenant: TenantContext,
+    private readonly boss: PgBoss,
+    private readonly queues: JobQueues,
   ) {}
 
   /**
-   * Checks the whole file (IMP-08), stores it under the organisation's prefix (TEN-06) and records the
-   * import as queued. A file that can't be imported is refused here, before anything is stored.
+   * Checks the whole file (IMP-08), stores it under the organisation's prefix (TEN-06), records the
+   * import as queued and enqueues its job. A file that can't be imported is refused here, before anything is stored.
    */
   async upload(source: string, file: UploadedCsv | undefined): Promise<ImportDto> {
     if (!file) {
@@ -70,6 +81,13 @@ export class ImportsService {
       fileSize: file.size,
       rowCount,
     });
+    // In the request's transaction: if the upload rolls back, so does its job (ADR-004). The key keeps
+    // one organisation's imports in upload order (key_strict_fifo, IMP-06).
+    const job: ImportJob = { organisationId: this.organisationId(), importId: id };
+    await this.boss.send(this.queues.importProcess, job, {
+      singletonKey: job.organisationId,
+      db: fromDrizzle(this.tenant.current.transaction, sql),
+    });
     await this.audit.record({
       action: 'import.uploaded',
       entity: 'import',
@@ -95,6 +113,18 @@ export class ImportsService {
       items: page.map((row) => row.dto),
       nextCursor:
         rows.length > limit && last ? encodeCursor({ key: last.position, id: last.dto.id }) : null,
+    };
+  }
+
+  /** The rows an import rejected, with their numbers and codes (IMP-04). */
+  async rowErrors(id: string, query: RowErrorQueryDto): Promise<RowErrorPageDto> {
+    await this.found(id);
+    const limit = query.limit ?? 100;
+    const rows = await this.imports.rowErrors(id, query.after ?? 0, limit + 1);
+    const page = rows.slice(0, limit);
+    return {
+      items: page,
+      nextAfter: rows.length > limit ? (page.at(-1)?.rowNumber ?? null) : null,
     };
   }
 

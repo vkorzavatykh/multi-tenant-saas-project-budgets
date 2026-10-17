@@ -11,6 +11,7 @@ import { AUTH_SETTINGS, type AuthSettings } from '../modules/auth/auth-settings.
 import { Clock } from '../modules/consumption/clock.js';
 import { DATABASE_POOL } from '../modules/database/database.module.js';
 import { EMAIL_SENDER, type EmailSender } from '../modules/email/email-sender.js';
+import { JobQueues } from '../modules/jobs/jobs.js';
 import { FileStorage, LocalFileStorage } from '../modules/storage/file-storage.js';
 
 /** The origin the browser uses, as in Compose (nginx). */
@@ -43,6 +44,8 @@ export async function startApi(options: {
   now?: () => Date;
   /** Where uploads go; by default a new temporary directory. */
   storage?: FileStorage;
+  /** Queue names, prefixed for a test file that runs a worker (startWorker). */
+  queues?: JobQueues;
 }): Promise<TestApi> {
   const settings: AuthSettings = {
     secret: options.secret ?? randomBytes(32).toString('hex'),
@@ -63,6 +66,8 @@ export async function startApi(options: {
     .useValue({ now: options.now ?? (() => new Date()) })
     .overrideProvider(FileStorage)
     .useValue(options.storage ?? new LocalFileStorage(mkdtempSync(join(tmpdir(), 'uploads-'))))
+    .overrideProvider(JobQueues)
+    .useValue(options.queues ?? new JobQueues())
     .compile();
   const app = configureApi(moduleRef.createNestApplication({ logger: false, bodyParser: false }));
   await app.listen(0, '127.0.0.1');

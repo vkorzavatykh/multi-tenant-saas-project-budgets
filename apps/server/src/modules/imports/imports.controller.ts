@@ -29,6 +29,8 @@ import {
   ImportDto,
   ImportPageDto,
   ImportQueryDto,
+  RowErrorPageDto,
+  RowErrorQueryDto,
   SOURCE,
   UploadImportDto,
 } from './imports.dto.js';
@@ -88,6 +90,17 @@ export class ImportsController {
   @ApiOkResponse({ type: ImportDto })
   get(@Param('importId', id) importId: string): Promise<ImportDto> {
     return this.imports.get(importId);
+  }
+
+  @Get(':importId/errors')
+  @RequirePermission('view')
+  @ApiOperation({ summary: 'The rows an import rejected, with their numbers and codes (IMP-04)' })
+  @ApiOkResponse({ type: RowErrorPageDto })
+  rowErrors(
+    @Param('importId', id) importId: string,
+    @Query() query: RowErrorQueryDto,
+  ): Promise<RowErrorPageDto> {
+    return this.imports.rowErrors(importId, query);
   }
 
   @Get(':importId/file')

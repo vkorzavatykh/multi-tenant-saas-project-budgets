@@ -1,4 +1,5 @@
 export * from './database.js';
+export * from './imports.js';
 export * from './migrate.js';
 export * from './migration-status.js';
 export * from './schema/index.js';
@@ -7,4 +8,4 @@ export * from './valuation.js';
 
 // The query helpers other packages need. Only this package depends on drizzle-orm, so every package
 // builds queries with the same instance as the tables and transactions they come from.
-export { and, desc, eq, isNull, lt, sql } from 'drizzle-orm';
+export { and, asc, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';

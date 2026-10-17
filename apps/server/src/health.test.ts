@@ -11,12 +11,21 @@ import { AUTH_SETTINGS, type AuthSettings } from './modules/auth/auth-settings.j
 import { DATABASE_POOL } from './modules/database/database.module.js';
 import { EMAIL_SENDER, type EmailSender } from './modules/email/email-sender.js';
 import { FileStorage, LocalFileStorage } from './modules/storage/file-storage.js';
+import { PgBoss } from 'pg-boss';
 import { configureWorker } from './worker.js';
 import { WorkerModule } from './worker.module.js';
 
 function fakePool(query: () => Promise<{ rows: unknown[] }>): Pool {
   return { query, end: () => Promise.resolve() } as unknown as Pool;
 }
+
+const idleBoss = {
+  on: () => undefined,
+  start: () => Promise.resolve(),
+  stop: () => Promise.resolve(),
+  createQueue: () => Promise.resolve(),
+  work: () => Promise.resolve('worker'),
+} as unknown as PgBoss;
 
 const newest = latestBundledMigration();
 const migrated = fakePool(() =>
@@ -57,6 +66,9 @@ describe('health endpoints', () => {
       .useValue(noEmail)
       .overrideProvider(FileStorage)
       .useValue(new LocalFileStorage(tmpdir()))
+      // The pool is a fake here, so pg-boss mustn't start on it.
+      .overrideProvider(PgBoss)
+      .useValue(idleBoss)
       .compile();
     app = configure(moduleRef.createNestApplication({ logger: false, bodyParser: false }));
     await app.listen(0, '127.0.0.1');

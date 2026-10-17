@@ -1,8 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, imports, sql, type Transaction, users } from '@project-budgets/db';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  importRowErrors,
+  imports,
+  sql,
+  type Transaction,
+  users,
+} from '@project-budgets/db';
 import type { Position } from '../../cursor.js';
 import { TenantContext } from '../tenancy/tenant-context.js';
-import type { ImportDto } from './imports.dto.js';
+import type { ImportDto, RowErrorDto } from './imports.dto.js';
 
 export interface NewImport {
   id: string;
@@ -80,6 +91,21 @@ export class ImportsRepository {
       .orderBy(desc(imports.createdAt), desc(imports.id))
       .limit(limit);
     return rows.map(toRow);
+  }
+
+  /** An import's rejected rows after a row number, in row order. */
+  rowErrors(importId: string, after: number, limit: number): Promise<RowErrorDto[]> {
+    return this.tx
+      .select({
+        rowNumber: importRowErrors.rowNumber,
+        code: importRowErrors.code,
+        message: importRowErrors.message,
+        externalId: importRowErrors.externalId,
+      })
+      .from(importRowErrors)
+      .where(and(eq(importRowErrors.importId, importId), gt(importRowErrors.rowNumber, after)))
+      .orderBy(asc(importRowErrors.rowNumber))
+      .limit(limit);
   }
 }
 

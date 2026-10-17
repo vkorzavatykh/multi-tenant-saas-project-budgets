@@ -71,6 +71,20 @@
       "when": 1792228282966,
       "tag": "0009_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1792229442438,
+      "tag": "0010_pgboss",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1792229479943,
+      "tag": "0011_import_row_errors",
+      "breakpoints": true
     }
   ]
 }

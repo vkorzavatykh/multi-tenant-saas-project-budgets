@@ -328,11 +328,24 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   `GET …/imports/{id}/file`, which opens the file only after finding the import under the tenant context;
   all four are in the isolation suite. nginx allowed only 1 MB by default: `/api` now takes 11 MB and
   answers a larger body with JSON. The queue arrives with P6-02, so uploads stay queued until then.
-- [ ] **P6-02** `import.process`: streaming parse, validation codes, row errors, upsert by key, revisions,
+- [x] **P6-02** `import.process`: streaming parse, validation codes, row errors, upsert by key, revisions,
   revaluation and recalculation in one transaction under the organisation lock. The first queue, so it
   brings the pg-boss migration ([spike](spike.md) §3); decide whether `key_strict_fifo` keeps upload order,
   given that a failed job holds back that organisation's later jobs.
   AC: IMP-01 … IMP-04, IMP-07, IMP-09.
+  Done 2026-10-17: migration 0010 installs pg-boss 12.37.1's schema from its construction plan (its
+  `BEGIN`/`COMMIT` removed, since the migrator runs in one transaction) with app_runtime's grants; 0011
+  adds `import_row_errors`. pg-boss runs on the app_runtime pool through a custom executor. **Decision:**
+  `key_strict_fifo` keyed by organisation keeps upload order; the handler records a failed import and
+  completes its job rather than leaving it failed, so a bad import doesn't hold back the next (architecture
+  §5; runbook §5 for the rare job that fails anyway). The upload enqueues in its own transaction. The worker
+  marks the import running, then in one transaction under the lock streams the file, checks each row
+  (pure, with unit tests), upserts by key in chunks with `unnest` (unchanged rows keep their revision; a
+  moved entry's old project is recalculated too), records rejected rows, recalculates the affected
+  projects and completes the job. `GET …/imports/{id}/errors` lists rejected rows (in the isolation
+  suite). The integration tests run the real worker application on queues of their own, so parallel test
+  files don't take each other's jobs. A live import on Compose finished with the expected counts and row
+  errors.
 - [ ] **P6-03** Failure test: the worker process is killed in the middle of an import; after the retry the
   result equals an uninterrupted run, with no partial data in between.
   AC: IMP-05.

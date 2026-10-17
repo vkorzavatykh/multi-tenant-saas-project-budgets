@@ -6,6 +6,7 @@ import { ConsumptionModule } from './modules/consumption/consumption.module.js';
 import { DatabaseModule } from './modules/database/database.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { ImportsModule } from './modules/imports/imports.module.js';
+import { JobsModule } from './modules/jobs/jobs.module.js';
 import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { MembershipsModule } from './modules/memberships/memberships.module.js';
 import { OrganisationsModule } from './modules/organisations/organisations.module.js';
@@ -27,6 +28,7 @@ import { TenancyModule } from './modules/tenancy/tenancy.module.js';
     RatesModule,
     ConsumptionModule,
     StorageModule,
+    JobsModule.forRoot({ supervise: false }),
     ImportsModule,
   ],
 })

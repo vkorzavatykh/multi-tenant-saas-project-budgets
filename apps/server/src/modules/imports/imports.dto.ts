@@ -99,3 +99,60 @@ export class ImportQueryDto {
   @IsString()
   cursor?: string;
 }
+
+const ROW_ERROR_CODES = [
+  'MISSING_EXTERNAL_ID',
+  'DUPLICATE_IN_FILE',
+  'INVALID_DATE',
+  'INVALID_HOURS',
+  'UNKNOWN_PROJECT',
+  'ARCHIVED_PROJECT',
+  'UNKNOWN_PERSON',
+  'DESCRIPTION_TOO_LONG',
+] as const;
+
+export class RowErrorDto {
+  @ApiProperty({
+    description: 'As in a spreadsheet: 2 is the first row after the header',
+    example: 7,
+  })
+  rowNumber!: number;
+
+  @ApiProperty({ enum: ROW_ERROR_CODES, description: 'docs/domain.md §6' })
+  code!: (typeof ROW_ERROR_CODES)[number];
+
+  @ApiProperty()
+  message!: string;
+
+  @ApiProperty({ description: 'As in the file; empty when the row had none' })
+  externalId!: string;
+}
+
+export class RowErrorPageDto {
+  @ApiProperty({ type: [RowErrorDto], description: 'By row number' })
+  items!: RowErrorDto[];
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Pass as `after` for the next page; null on the last page',
+  })
+  nextAfter!: number | null;
+}
+
+export class RowErrorQueryDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 500, default: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  limit?: number;
+
+  @ApiPropertyOptional({ minimum: 0, description: 'The rows after this row number' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  after?: number;
+}

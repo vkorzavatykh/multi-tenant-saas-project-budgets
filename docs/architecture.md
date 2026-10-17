@@ -172,6 +172,16 @@ lock on the organisation, so it holds even if the queue configuration changes. A
 can't replace it: a policy applies to one queue, and imports and recalculations are two ([spike](spike.md)
 §3).
 
+Upload order (IMP-06) comes from the queue: `import.process` uses pg-boss's `key_strict_fifo` policy with
+the organisation as the key, so one organisation's imports are fetched one at a time in the order they
+were sent, and other organisations' imports aren't held up. Under that policy a *failed* job holds back the
+key's later jobs, so the handler never lets an import's job end failed for the import's own reasons: a
+file it can't read as an import, or the last of its retries, records the import as `failed` with a
+message and completes the job in the same transaction. Only if recording the failure fails too does the
+job fail and dead-letter, and then the organisation's imports wait until it is cleared ([runbook](runbook.md)
+§5). The import marks itself `running` in a short transaction of its own first, so the history shows it
+while the main transaction works.
+
 `billing.stripe-event` starts without a tenant. The handler resolves the organisation through one narrow
 `SECURITY DEFINER` function (Stripe customer ID → organisation ID) and then continues under that tenant's
 context. No runtime code path bypasses RLS (ADR-007).

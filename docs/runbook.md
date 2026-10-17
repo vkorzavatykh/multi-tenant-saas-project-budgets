@@ -198,8 +198,23 @@ These are the manual versions of the automated tests, for demonstration and scre
 Job state (adjust to the pg-boss schema of the pinned version in [P6-08](backlog.md#phase-6--imports-background-jobs-alerts-m2)):
 
 ```sql
--- as app_owner, locally
+-- as app_owner (or the postgres superuser), locally:
+--   docker compose exec postgres psql -U postgres -d project_budgets
 SELECT name, state, count(*) FROM pgboss.job GROUP BY name, state ORDER BY name, state;
+```
+
+An organisation's imports run in upload order, so a failed `import.process` job holds back that
+organisation's later imports. The worker avoids this by recording an import that can't be completed as
+`failed` and completing its job; a job is left failed only when even that didn't work (for example, the
+database was unreachable). To find and clear one:
+
+```sql
+SELECT id, singleton_key AS organisation_id, data->>'importId' AS import_id, output
+FROM pgboss.job WHERE name = 'import.process' AND state = 'failed';
+-- after looking at it: mark the import failed so its uploader knows, then remove the job
+UPDATE app.imports SET status = 'failed', error = 'The import could not be completed. Upload the file again.',
+       finished_at = now() WHERE id = '<import_id>';
+DELETE FROM pgboss.job WHERE name = 'import.process' AND id = '<job id>';
 ```
 
 ## 6. AWS session (M3)

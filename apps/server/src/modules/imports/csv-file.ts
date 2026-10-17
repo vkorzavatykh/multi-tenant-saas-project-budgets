@@ -67,7 +67,7 @@ export async function checkCsvFile(content: Buffer): Promise<number> {
   return records - 1;
 }
 
-function isHeader(record: string[]): boolean {
+export function isHeader(record: readonly string[]): boolean {
   return (
     record.length === CSV_HEADER.length &&
     CSV_HEADER.every((column, index) => record[index] === column)

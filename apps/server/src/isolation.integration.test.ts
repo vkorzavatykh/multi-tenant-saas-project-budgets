@@ -141,6 +141,9 @@ const suite: Record<string, IsolationCase> = {
   'GET /api/orgs/:organisationId/imports/:importId': {
     params: (b) => ({ importId: b.importId }),
   },
+  'GET /api/orgs/:organisationId/imports/:importId/errors': {
+    params: (b) => ({ importId: b.importId }),
+  },
   'GET /api/orgs/:organisationId/imports/:importId/file': {
     params: (b) => ({ importId: b.importId }),
   },

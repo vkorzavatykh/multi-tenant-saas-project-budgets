@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  foreignKey,
+  index,
+  integer,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { users } from './auth.js';
 import { app } from './schemas.js';
 import { organisations } from './tenancy.js';
@@ -46,5 +56,44 @@ export const imports = app.table(
     check('imports_file_size_check', sql`${table.fileSize} between 1 and 10485760`),
     check('imports_row_count_check', sql`${table.rowCount} between 0 and 100000`),
     tenantPolicy('imports', table.organisationId),
+  ],
+);
+
+export const importRowErrorCode = app.enum('import_row_error_code', [
+  'MISSING_EXTERNAL_ID',
+  'DUPLICATE_IN_FILE',
+  'INVALID_DATE',
+  'INVALID_HOURS',
+  'UNKNOWN_PROJECT',
+  'ARCHIVED_PROJECT',
+  'UNKNOWN_PERSON',
+  'DESCRIPTION_TOO_LONG',
+]);
+
+/**
+ * A rejected row of an import (IMP-04, domain §6): its row number as in a spreadsheet (2 is the first
+ * row after the header), the code and a message. Written in the import's transaction.
+ */
+export const importRowErrors = app.table(
+  'import_row_errors',
+  {
+    organisationId: uuid('organisation_id')
+      .notNull()
+      .references(() => organisations.id),
+    importId: uuid('import_id').notNull(),
+    rowNumber: integer('row_number').notNull(),
+    code: importRowErrorCode().notNull(),
+    message: text().notNull(),
+    // As in the file, cut to 200 characters; empty when the row had none.
+    externalId: text('external_id').notNull().default(''),
+  },
+  (table) => [
+    primaryKey({ columns: [table.importId, table.rowNumber] }),
+    foreignKey({
+      name: 'import_row_errors_import_fk',
+      columns: [table.organisationId, table.importId],
+      foreignColumns: [imports.organisationId, imports.id],
+    }),
+    tenantPolicy('import_row_errors', table.organisationId),
   ],
 );

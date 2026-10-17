@@ -9,11 +9,11 @@ import {
   sql,
   users,
 } from '@project-budgets/db';
-import { Client, Pool } from 'pg';
-import { fromDrizzle, getConstructionPlans, PgBoss } from 'pg-boss';
+import { Pool } from 'pg';
+import { fromDrizzle, PgBoss } from 'pg-boss';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-const { owner, runtime } = inject('databaseUrls');
+const { runtime } = inject('databaseUrls');
 const pool = new Pool({ connectionString: runtime });
 const db = createDatabase(pool);
 
@@ -31,16 +31,6 @@ const boss = new PgBoss({
 });
 const bossErrors: Error[] = [];
 boss.on('error', (error) => bossErrors.push(error));
-
-async function asOwner(statements: string): Promise<void> {
-  const client = new Client({ connectionString: owner });
-  await client.connect();
-  try {
-    await client.query(statements);
-  } finally {
-    await client.end();
-  }
-}
 
 /** pg-boss's relations and their owners, to show the runtime adds or takes over none. */
 async function pgbossRelations(): Promise<string[]> {
@@ -74,11 +64,7 @@ async function organisationName(id: string): Promise<string | undefined> {
 let relationsBefore: string[];
 
 beforeAll(async () => {
-  // What a migration will hold (P6-02): pg-boss's construction plan, applied by app_owner, plus
-  // data-only grants for app_runtime.
-  await asOwner(getConstructionPlans('pgboss', { createSchema: false }));
-  await asOwner(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pgboss TO app_runtime;
-                 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA pgboss TO app_runtime;`);
+  // pg-boss's schema and app_runtime's grants come from migration 0010, applied by app_owner.
   relationsBefore = await pgbossRelations();
 
   const userId = randomUUID();
