@@ -358,8 +358,14 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   30-second heartbeat, so a dead worker's import is retried within about a minute rather than after the
   15-minute expiry, and queue options are applied on every start so a change reaches existing databases.
   `test:integration` builds first.
-- [ ] **P6-04** Concurrency test: two imports uploaded at the same time.
+- [x] **P6-04** Concurrency test: two imports uploaded at the same time.
   AC: IMP-06, CALC-06.
+  Done 2026-10-17: three files with overlapping rows (the same external IDs with other hours, projects
+  and people) are uploaded at once and worked by two workers on the same queue. Each import starts after
+  the previous one finished, in the queue's order, and the entries and totals equal importing the same
+  files one by one in that order in another organisation. With a `standard` queue policy instead of
+  `key_strict_fifo` the test fails (3 runs out of 3): the advisory lock keeps imports apart but not in
+  order. CALC-06: the same rows in three files give the same totals imported forwards or backwards.
 - [ ] **P6-05** Rate change → `project.recalculate` job, replacing the synchronous path from P4-03;
   "recalculating" state in the UI.
   AC: RATE-03 (asynchronous), CALC-05.
