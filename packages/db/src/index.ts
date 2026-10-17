@@ -10,4 +10,4 @@ export * from './valuation.js';
 
 // The query helpers other packages need. Only this package depends on drizzle-orm, so every package
 // builds queries with the same instance as the tables and transactions they come from.
-export { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';
+export { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from 'drizzle-orm';

@@ -164,6 +164,9 @@ describe('checkout and the billing portal', () => {
     expect((await call(owner, 'POST', `${base}/portal`)).status).toBe(200);
     // Everyone in the organisation sees the state.
     expect((await call(member, 'GET', base)).body).toEqual({
+      plan: 'free',
+      activeProjects: 0,
+      projectLimit: 3,
       configured: true,
       subscription: null,
       checkoutAvailable: true,

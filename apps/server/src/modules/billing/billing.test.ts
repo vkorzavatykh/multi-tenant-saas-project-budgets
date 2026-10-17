@@ -1,6 +1,13 @@
 import type Stripe from 'stripe';
 import { describe, expect, it } from 'vitest';
-import { currentSubscription, hasChanged, hasLiveSubscription, stateOf } from './billing.js';
+import {
+  currentSubscription,
+  effectivePlan,
+  hasChanged,
+  hasLiveSubscription,
+  PROJECT_LIMITS,
+  stateOf,
+} from './billing.js';
 
 /** The fields of a Stripe subscription the rules read. */
 function subscription(
@@ -21,6 +28,24 @@ function subscription(
 }
 
 describe('billing rules', () => {
+  it('BIL-01 the plan is Pro while the subscription is active or past due, free otherwise', () => {
+    expect(effectivePlan('active')).toBe('pro');
+    expect(effectivePlan('past_due')).toBe('pro');
+    for (const status of [
+      'canceled',
+      'unpaid',
+      'incomplete',
+      'incomplete_expired',
+      'paused',
+      'trialing',
+      'a_status_stripe_adds_later',
+    ]) {
+      expect(effectivePlan(status)).toBe('free');
+    }
+    expect(effectivePlan(null)).toBe('free');
+    expect(PROJECT_LIMITS).toEqual({ free: 3, pro: null });
+  });
+
   it('BIL-07 a subscription that hasn’t ended holds checkout back', () => {
     for (const status of ['active', 'past_due', 'unpaid', 'incomplete', 'trialing', 'paused']) {
       expect(hasLiveSubscription({ stripeSubscriptionId: 'sub_1', status })).toBe(true);

@@ -456,9 +456,20 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   nginx with `stripe listen` (which now needs `--events`, runbook §4): a test-mode subscription for the
   demo organisation was stored `active` and audited, its cancellation `canceled`; three events stored
   and processed.
-- [ ] **P7-05** Entitlements: effective plan, limit check with a lock on create and reactivate, downgrade
+- [x] **P7-05** Entitlements: effective plan, limit check with a lock on create and reactivate, downgrade
   behaviour, UI messages.
   AC: BIL-01, BIL-05, BIL-06.
+  Done 2026-10-17: `effectivePlan()` (unit test over every status, BIL-01) and `Entitlements`, which
+  takes the billing lock and counts active projects before a project is created or reactivated (409
+  with the reason when the free plan's three are in use). `GET /billing` adds the plan, the active
+  projects and the limit; the projects page shows them and, when full, why nothing can be added, with a
+  link to *Plan and billing* for owners. Tests: the limit with archived projects not counting; five
+  creations and three reactivations at once for the last place give one success each (BIL-05); a Pro
+  organisation with six projects downgraded keeps and edits them all, may not add one until archived
+  below three, and adds again after upgrading (BIL-06). The concurrency tests hold the requests at the
+  plan check behind a table lock until all wait: sent plainly, the first finished before the others
+  arrived and a negative control without the lock still passed; gated, it fails both. Live through
+  nginx: reactivating Acme's archived OPS-04 on the free plan answers 409 with the message.
 - [ ] **P7-06** Manual check with the Stripe CLI and a test clock: subscribe → renewal → failed payment →
   cancellation → downgrade.
   AC: steps and results recorded in [runbook](runbook.md) §4; screenshots.

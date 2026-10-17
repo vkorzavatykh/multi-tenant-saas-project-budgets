@@ -20,6 +20,23 @@ export class SubscriptionDto {
 }
 
 export class BillingDto {
+  @ApiProperty({
+    enum: ['free', 'pro'],
+    description: 'The effective plan: Pro while the subscription is active or past due (BIL-01)',
+  })
+  plan!: 'free' | 'pro';
+
+  @ApiProperty({ example: 3 })
+  activeProjects!: number;
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 3,
+    description: 'The active projects the plan allows; null for no limit (domain §8)',
+  })
+  projectLimit!: number | null;
+
   @ApiProperty({ description: 'False when the server has no Stripe key: billing is switched off' })
   configured!: boolean;
 

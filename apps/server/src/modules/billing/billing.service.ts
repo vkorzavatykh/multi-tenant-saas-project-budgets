@@ -5,6 +5,7 @@ import { TenantContext } from '../tenancy/tenant-context.js';
 import { hasLiveSubscription } from './billing.js';
 import type { BillingDto, RedirectDto } from './billing.dto.js';
 import { BillingRepository, type SubscriptionRow } from './billing.repository.js';
+import { Entitlements } from './entitlements.js';
 import { findPortalConfiguration, findPrice } from './stripe-catalog.js';
 import { STRIPE, type StripeClient } from './stripe.module.js';
 
@@ -19,6 +20,7 @@ export class BillingService {
   constructor(
     private readonly context: TenantContext,
     private readonly billing: BillingRepository,
+    private readonly entitlements: Entitlements,
     @Inject(STRIPE) private readonly stripe: StripeClient,
     @Inject(AUTH_SETTINGS) private readonly settings: AuthSettings,
   ) {}
@@ -26,6 +28,7 @@ export class BillingService {
   async get(): Promise<BillingDto> {
     const row = await this.billing.get();
     return {
+      ...(await this.entitlements.usage()),
       configured: this.stripe !== null,
       subscription:
         row?.stripeSubscriptionId && row.status

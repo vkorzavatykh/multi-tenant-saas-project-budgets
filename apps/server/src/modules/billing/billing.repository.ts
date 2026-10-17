@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { eq, lockBilling, organisations, subscriptions } from '@project-budgets/db';
+import {
+  count,
+  eq,
+  lockBilling,
+  organisations,
+  projects,
+  subscriptions,
+} from '@project-budgets/db';
 import { TenantContext } from '../tenancy/tenant-context.js';
 
 export type SubscriptionRow = typeof subscriptions.$inferSelect;
@@ -15,7 +22,8 @@ export class BillingRepository {
 
   /**
    * Takes the organisation's billing lock until the transaction ends, so two checkouts started at once
-   * can't both create a customer or both open a session (BIL-07).
+   * can't both create a customer or both open a session (BIL-07), and two projects added at once can't
+   * both take the plan's last place (BIL-05).
    */
   lock(): Promise<void> {
     return lockBilling(this.tx, this.context.current.organisationId);
@@ -24,6 +32,14 @@ export class BillingRepository {
   async get(): Promise<SubscriptionRow | undefined> {
     const [row] = await this.tx.select().from(subscriptions);
     return row;
+  }
+
+  async countActiveProjects(): Promise<number> {
+    const [row] = await this.tx
+      .select({ active: count() })
+      .from(projects)
+      .where(eq(projects.status, 'active'));
+    return row?.active ?? 0;
   }
 
   async organisationName(): Promise<string> {

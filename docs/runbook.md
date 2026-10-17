@@ -126,7 +126,7 @@ always current):
 |---|---|
 | **WEB-01** Website relaunch (Acme) | The asserted totals: **€74,758.75 consumed of €100,000.00 (75%), 853.00 hours, none unvalued**, 353 entries. Anna's default rate rises from 85.00 to 95.00 ten weeks back, and Dev's project rate of 110.00 starts thirteen weeks back |
 | **BRAND-03** Brand refresh (Acme) | 92% consumed: the 90% alert's case (M2) |
-| **OPS-04** Hosting migration (Acme) | Archived: not on the dashboard |
+| **OPS-04** Hosting migration (Acme) | Archived: not on the dashboard. Both organisations start on the free plan with its three active projects in use, so reactivating it is refused until a project is archived or Acme upgrades (BIL-05) |
 | **DATA-11** Analytics dashboard (Globex) | 114.00 hours without a rate (Ivy Chen has none), shown apart from the amount (CALC-02) |
 | **SUP-12** Support retainer (Globex) | Over budget (103%): negative remaining budget and no runway |
 

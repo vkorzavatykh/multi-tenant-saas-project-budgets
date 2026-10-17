@@ -21,6 +21,21 @@ const defaultRate = {
   effectiveFrom: '2026-01-01',
 };
 
+/** The billing state with the plan's usage, as GET /billing answers. */
+function billing(plan: 'free' | 'pro', activeProjects: number) {
+  return {
+    body: {
+      plan,
+      activeProjects,
+      projectLimit: plan === 'free' ? 3 : null,
+      configured: true,
+      subscription: null,
+      checkoutAvailable: plan === 'free',
+      portalAvailable: false,
+    },
+  };
+}
+
 function setUp(
   role: 'owner' | 'admin' | 'member',
   extra: Record<string, Reply | ((body: unknown, url: URL) => Reply)> = {},
@@ -34,11 +49,44 @@ function setUp(
     'GET /api/orgs/org-1/projects': { body: [web] },
     'GET /api/orgs/org-1/people': { body: [anna] },
     'GET /api/orgs/org-1/people/person-anna/rates': { body: [defaultRate] },
+    'GET /api/orgs/org-1/billing': billing('free', 1),
     ...extra,
   });
 }
 
 describe('projects', () => {
+  it('BIL-05 shows the free plan’s places, and when they are all in use says why nothing can be added', async () => {
+    setUp('admin', { 'GET /api/orgs/org-1/billing': billing('free', 3) });
+    const { unmount } = renderApp('/orgs/org-1/projects');
+
+    expect(await screen.findByText(/Free plan: 3 of 3 active projects/)).toBeInTheDocument();
+    expect(screen.getByText('The free plan’s projects are all in use')).toBeInTheDocument();
+    expect(screen.getByText('An owner can upgrade in Settings.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create project' })).toBeDisabled();
+    unmount();
+
+    setUp('owner', { 'GET /api/orgs/org-1/billing': billing('free', 3) });
+    renderApp('/orgs/org-1/projects');
+    expect(await screen.findByRole('link', { name: 'Plan and billing' })).toHaveAttribute(
+      'href',
+      '/orgs/org-1/settings',
+    );
+  });
+
+  it('says nothing about a limit on Pro, or while places are free', async () => {
+    setUp('admin', { 'GET /api/orgs/org-1/billing': billing('pro', 12) });
+    const { unmount } = renderApp('/orgs/org-1/projects');
+
+    expect(await screen.findByRole('button', { name: 'Create project' })).toBeEnabled();
+    expect(screen.queryByText(/Free plan/)).not.toBeInTheDocument();
+    unmount();
+
+    setUp('admin');
+    renderApp('/orgs/org-1/projects');
+    expect(await screen.findByText(/Free plan: 1 of 3 active projects/)).toBeInTheDocument();
+    expect(screen.queryByText('The free plan’s projects are all in use')).not.toBeInTheDocument();
+  });
+
   it('creates a project for a client and opens it; the code goes uppercase', async () => {
     const created = { ...web, id: 'p-new', code: 'APP-02', name: 'App', budgetAmount: '2500.00' };
     const api = setUp('admin', {

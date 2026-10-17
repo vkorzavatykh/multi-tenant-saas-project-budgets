@@ -283,7 +283,13 @@ sequenceDiagram
 - The worker never trusts the event's copy of the subscription. It fetches the current state from Stripe,
   so the order of events doesn't matter (BIL-02).
 - Plan changes and cancellations happen in the Stripe billing portal; the same webhook path picks them up.
-- The effective plan (BIL-01) is computed from `subscriptions` whenever a limit is checked.
+- The effective plan (BIL-01) is computed from `subscriptions` whenever a limit is checked. Creating or
+  reactivating a project takes the billing lock first and counts the active projects in the same
+  transaction, so concurrent requests take turns for the last place, and so does a plan change the
+  worker applies (BIL-05). Over the limit, the API answers 409 with the reason; nothing else checks the
+  plan, so after a downgrade everything keeps working except adding active projects (BIL-06). `GET
+  /billing` reports the plan and its use to every member, and the projects page says when the places
+  are taken.
 - What the app sells lives in Stripe, created by `pnpm stripe:setup` ([runbook](runbook.md) §4): the Pro
   product under a fixed ID, its monthly price under a lookup key, and a billing portal configuration
   marked by metadata. The API finds them the same way, so no Stripe object IDs are configured.

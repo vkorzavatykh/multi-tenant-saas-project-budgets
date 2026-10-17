@@ -15,6 +15,19 @@ export function hasLiveSubscription(subscription: {
   );
 }
 
+export type Plan = 'free' | 'pro';
+
+/** The statuses that keep the Pro plan (BIL-01): an overdue payment keeps it while Stripe retries. */
+const PRO_STATUSES = new Set(['active', 'past_due']);
+
+/** BIL-01: Pro while the subscription is active or past due, free otherwise and without one. */
+export function effectivePlan(status: string | null): Plan {
+  return status !== null && PRO_STATUSES.has(status) ? 'pro' : 'free';
+}
+
+/** The active projects each plan allows (domain §8); null for no limit. */
+export const PROJECT_LIMITS: Record<Plan, number | null> = { free: 3, pro: null };
+
 /** What the app keeps of a subscription, as Stripe has it now (BIL-02). */
 export interface SubscriptionState {
   stripeSubscriptionId: string;

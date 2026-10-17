@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { SubmitEvent } from 'react';
 import { Link, useNavigate, useOutletContext, useSearchParams } from 'react-router';
 import { ErrorAlert, PageLoading } from '@/components/page-state';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,6 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { api, type Organisation, unwrap } from '@/lib/api';
+import { billingQuery } from '@/lib/billing';
 import { clientsQuery, organisationKey, projectsQuery } from '@/lib/catalog';
 import { money } from '@/lib/format';
 import { textOf } from '@/lib/forms';
@@ -116,6 +118,13 @@ function NewProject({ organisation }: { organisation: Organisation }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const clients = useQuery(clientsQuery(organisation.id));
+  // The plan's limit (BIL-05): the API refuses a project over it; the page says so beforehand.
+  const billing = useQuery(billingQuery(organisation.id));
+  const usage = billing.data;
+  const full =
+    usage !== undefined &&
+    usage.projectLimit !== null &&
+    usage.activeProjects >= usage.projectLimit;
 
   const create = useMutation({
     mutationFn: (body: { clientId: string; code: string; name: string; budgetAmount: string }) =>
@@ -148,8 +157,35 @@ function NewProject({ organisation }: { organisation: Organisation }) {
         <CardTitle>
           <h2 className="text-lg">New project</h2>
         </CardTitle>
+        {usage?.projectLimit != null && (
+          <CardDescription>
+            Free plan: {usage.activeProjects} of {usage.projectLimit} active projects. Archived
+            projects don’t count.
+          </CardDescription>
+        )}
       </CardHeader>
-      <CardContent>
+      <CardContent className="space-y-4">
+        {full && (
+          <Alert>
+            <AlertTitle>The free plan’s projects are all in use</AlertTitle>
+            <AlertDescription>
+              <p>
+                Archive a project, or upgrade to Pro for no limit. Nothing over the limit is lost:
+                existing projects keep working.
+              </p>
+              {can(organisation, 'manageBilling') ? (
+                <Link
+                  className="underline underline-offset-4"
+                  to={`/orgs/${organisation.id}/settings`}
+                >
+                  Plan and billing
+                </Link>
+              ) : (
+                <p>An owner can upgrade in Settings.</p>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
         {clients.data?.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             A project belongs to a client.{' '}
@@ -196,7 +232,7 @@ function NewProject({ organisation }: { organisation: Organisation }) {
               />
             </Field>
             <div className="sm:col-span-2">
-              <Button type="submit" disabled={create.isPending}>
+              <Button type="submit" disabled={create.isPending || full}>
                 Create project
               </Button>
             </div>

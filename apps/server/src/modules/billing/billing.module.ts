@@ -3,6 +3,7 @@ import { AuthSettingsModule } from '../auth/auth-settings.js';
 import { BillingController } from './billing.controller.js';
 import { BillingRepository } from './billing.repository.js';
 import { BillingService } from './billing.service.js';
+import { Entitlements } from './entitlements.js';
 import { StripeEventWorker } from './stripe-event.worker.js';
 import { StripeWebhookController } from './stripe-webhook.controller.js';
 import { StripeWebhooks } from './stripe-webhooks.js';
@@ -14,7 +15,9 @@ import { StripeWebhooks } from './stripe-webhooks.js';
 @Module({
   imports: [AuthSettingsModule],
   controllers: [BillingController, StripeWebhookController],
-  providers: [BillingRepository, BillingService, StripeWebhooks],
+  providers: [BillingRepository, BillingService, Entitlements, StripeWebhooks],
+  // The catalogue checks the plan's project limit (BIL-05).
+  exports: [Entitlements],
 })
 export class BillingModule {}
 
