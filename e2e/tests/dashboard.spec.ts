@@ -26,3 +26,21 @@ test('a seeded owner signs in and the dashboard shows the expected consumption',
   await page.reload();
   await expect(page.getByRole('heading', { name: /WEB-01 · Website relaunch/ })).toBeVisible();
 });
+
+test('the Globex Digital owner sees none of Acme Studio’s data (TEN-03)', async ({ page }) => {
+  await signIn(page, 'gary.brandt@globex-digital.test', demoPassword());
+
+  await expect(page.getByRole('heading', { name: 'Globex Digital' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'SHOP-10' })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Organisation' }).locator('option')).toHaveText([
+    'Globex Digital',
+    'New organisation…',
+  ]);
+  // Every page of the organisation, as its dashboard's path starts them all.
+  const dashboard = new URL(page.url()).pathname;
+  for (const path of ['', '/projects?status=all', '/clients', '/people']) {
+    await page.goto(`${dashboard}${path}`);
+    await expect(page.getByRole('main')).toBeVisible();
+    await expect(page.getByRole('main')).not.toContainText(/Acme|WEB-01|Bluefin|Anna Berg/);
+  }
+});
