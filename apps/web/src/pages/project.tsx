@@ -1,9 +1,10 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ReactNode, SubmitEvent } from 'react';
+import { type ReactNode, type SubmitEvent, useEffect, useRef } from 'react';
 import { Link, useOutletContext, useParams } from 'react-router';
 import { ConsumptionBar } from '@/components/consumption-bar';
 import { ErrorAlert, PageLoading, PageMessage } from '@/components/page-state';
 import { WeeklyChart } from '@/components/weekly-chart';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -100,6 +101,19 @@ function Consumption({
 }) {
   const consumption = useQuery(consumptionQuery(organisation.id, projectId));
   const currency = organisation.currency;
+  const queryClient = useQueryClient();
+  const wasRecalculating = useRef(false);
+  const recalculating = consumption.data?.recalculating ?? false;
+
+  // When a recalculation finishes, the entries' rates and amounts have changed too.
+  useEffect(() => {
+    if (wasRecalculating.current && !recalculating) {
+      void queryClient.invalidateQueries({
+        queryKey: entriesQuery(organisation.id, projectId).queryKey,
+      });
+    }
+    wasRecalculating.current = recalculating;
+  }, [recalculating, queryClient, organisation.id, projectId]);
 
   if (consumption.isPending) {
     return <PageLoading />;
@@ -110,6 +124,14 @@ function Consumption({
   const c = consumption.data;
   return (
     <>
+      {c.recalculating && (
+        <Alert>
+          <AlertDescription>
+            Recalculating with changed rates. These are the figures before the change; they update
+            by themselves when it finishes.
+          </AlertDescription>
+        </Alert>
+      )}
       <section aria-label="Budget and consumption" className="grid gap-3 sm:grid-cols-3">
         <Stat label="Consumed" hint={<ConsumptionBar percent={c.consumedPercent} />}>
           {money(c.consumedAmount, currency)}{' '}

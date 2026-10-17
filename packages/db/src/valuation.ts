@@ -33,13 +33,13 @@ export async function recalculateProject(
       left join lateral (
         select r.id, r.rate from app.rates r
         where r.person_id = e.person_id and r.project_id = e.project_id
-          and r.effective_from <= e.work_date
+          and r.effective_from <= e.work_date and r.deleted_at is null
         order by r.effective_from desc limit 1
       ) project_rate on true
       left join lateral (
         select r.id, r.rate from app.rates r
         where r.person_id = e.person_id and r.project_id is null
-          and r.effective_from <= e.work_date
+          and r.effective_from <= e.work_date and r.deleted_at is null
         order by r.effective_from desc limit 1
       ) default_rate on true
       where e.project_id = ${projectId}
@@ -55,19 +55,22 @@ export async function recalculateProject(
 
   await tx.execute(sql`
     insert into app.project_totals
-      (organisation_id, project_id, consumed_amount, consumed_hours, unvalued_hours, calculated_at)
+      (organisation_id, project_id, consumed_amount, consumed_hours, unvalued_hours, calculated_at,
+       stale_since)
     select ${organisationId}, ${projectId},
            coalesce(sum(e.valued_amount), 0),
            coalesce(sum(e.hours), 0),
            coalesce(sum(e.hours) filter (where e.rate_id is null), 0),
-           now()
+           now(),
+           null
     from app.time_entries e
     where e.project_id = ${projectId}
     on conflict (organisation_id, project_id) do update
       set consumed_amount = excluded.consumed_amount,
           consumed_hours = excluded.consumed_hours,
           unvalued_hours = excluded.unvalued_hours,
-          calculated_at = excluded.calculated_at`);
+          calculated_at = excluded.calculated_at,
+          stale_since = null`);
 }
 
 /**
@@ -88,10 +91,27 @@ export async function projectsAffectedByRate(
   return rows.map((row) => row.project_id);
 }
 
-/** Makes the entries valued with a rate unvalued, before the rate is deleted and they are revalued. */
-export async function detachRate(tx: Transaction, rateId: string): Promise<void> {
+/**
+ * Marks projects as waiting for a recalculation, in the transaction of the change that needs it; the
+ * mark stays until a recalculation of the project (RATE-03). The earliest request is kept.
+ */
+export async function markProjectsStale(
+  tx: Transaction,
+  projectIds: readonly string[],
+): Promise<void> {
+  if (projectIds.length === 0) {
+    return;
+  }
   await tx.execute(
-    sql`update app.time_entries set rate_id = null, valued_amount = null, updated_at = now()
-        where rate_id = ${rateId}`,
+    sql`update app.project_totals set stale_since = coalesce(stale_since, now())
+        where project_id = any(${sql.param([...projectIds])}::uuid[])`,
+  );
+}
+
+/** Removes the deleted rates no entry refers to any more: their recalculation has run. */
+export async function purgeDeletedRates(tx: Transaction): Promise<void> {
+  await tx.execute(
+    sql`delete from app.rates r where r.deleted_at is not null
+        and not exists (select 1 from app.time_entries e where e.rate_id = r.id)`,
   );
 }

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { desc, eq, rates } from '@project-budgets/db';
+import { and, desc, eq, isNull, rates } from '@project-budgets/db';
 import { isUniqueViolation } from '../database/postgres-errors.js';
 import { TenantContext } from '../tenancy/tenant-context.js';
 import type { RateDto } from './rates.dto.js';
@@ -26,6 +26,9 @@ function rethrow(error: unknown): never {
     : error;
 }
 
+// A deleted rate is gone for every reader; only its recalculation job still sees it (rates schema).
+const notDeleted = isNull(rates.deletedAt);
+
 /** The current organisation's rates. RLS limits every query to it. */
 @Injectable()
 export class RatesRepository {
@@ -40,7 +43,7 @@ export class RatesRepository {
     return this.tx
       .select(columns)
       .from(rates)
-      .where(eq(rates.personId, personId))
+      .where(and(eq(rates.personId, personId), notDeleted))
       .orderBy(desc(rates.effectiveFrom), rates.projectId);
   }
 
@@ -49,12 +52,15 @@ export class RatesRepository {
     return this.tx
       .select(columns)
       .from(rates)
-      .where(eq(rates.projectId, projectId))
+      .where(and(eq(rates.projectId, projectId), notDeleted))
       .orderBy(rates.personId, desc(rates.effectiveFrom));
   }
 
   async find(id: string): Promise<RateDto | undefined> {
-    const [rate] = await this.tx.select(columns).from(rates).where(eq(rates.id, id));
+    const [rate] = await this.tx
+      .select(columns)
+      .from(rates)
+      .where(and(eq(rates.id, id), notDeleted));
     return rate;
   }
 
@@ -85,7 +91,7 @@ export class RatesRepository {
       const [rate] = await this.tx
         .update(rates)
         .set(changes)
-        .where(eq(rates.id, id))
+        .where(and(eq(rates.id, id), notDeleted))
         .returning(columns);
       return rate;
     } catch (error) {
@@ -93,8 +99,13 @@ export class RatesRepository {
     }
   }
 
+  /** Marks the rate deleted; its recalculation job removes it (rates schema). */
   async remove(id: string): Promise<RateDto | undefined> {
-    const [rate] = await this.tx.delete(rates).where(eq(rates.id, id)).returning(columns);
+    const [rate] = await this.tx
+      .update(rates)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(rates.id, id), notDeleted))
+      .returning(columns);
     return rate;
   }
 }

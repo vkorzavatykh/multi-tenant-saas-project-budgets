@@ -228,9 +228,12 @@ visible, or none of it is (IMP-05, CALC-05).
 - **Valuation is stored** (ADR-012): every time entry keeps the rate it was valued with and its
   `valued_amount`; `project_totals` keeps the sums. Recalculation rewrites both in one transaction, in
   SQL with `numeric` arithmetic; the pure TypeScript functions state the same rules, and a property test
-  checks that the two agree. In M1 a rate change recalculates the affected projects inside the API
-  request, after taking the same organisation advisory lock as the worker (§5); `project.recalculate`
-  takes over in M2 (P6-05).
+  checks that the two agree. A rate change marks the affected projects
+  as recalculating (`project_totals.stale_since`) and enqueues `project.recalculate` in its own
+  transaction; until the job has run, the projects keep their previous valuation, whole, and the read
+  models say they're recalculating. Deleting a rate only marks it deleted, so its entries keep their
+  amounts until the job revalues them; the job then removes it (CALC-05). Any recalculation of a project,
+  an import's included, clears its mark.
 - **Indexes** planned from the start: the unique import key (`organisation_id`, `source`, `external_id`)
   and (`organisation_id`, `project_id`, `work_date`) for consumption and burn-rate queries. Anything beyond
   that is added only when the performance investigation shows it's needed ([P9](backlog.md#phase-9--performance-investigation-m3)).

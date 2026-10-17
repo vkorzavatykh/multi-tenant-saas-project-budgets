@@ -81,6 +81,11 @@ export function DashboardPage() {
                       <span className="text-muted-foreground">{project.consumedPercent}%</span>
                     </div>
                     <ConsumptionBar percent={project.consumedPercent} className="mt-1" />
+                    {project.recalculating && (
+                      <Badge variant="secondary" className="mt-1">
+                        Recalculating…
+                      </Badge>
+                    )}
                     {project.unvaluedHours !== '0.00' && (
                       <Badge variant="outline" className="mt-1">
                         {hours(project.unvaluedHours)} without a rate

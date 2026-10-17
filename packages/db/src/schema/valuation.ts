@@ -95,6 +95,9 @@ export const projectTotals = app.table(
     consumedHours: numeric('consumed_hours', { precision: 12, scale: 2 }).notNull(),
     unvaluedHours: numeric('unvalued_hours', { precision: 12, scale: 2 }).notNull(),
     calculatedAt: timestamp('calculated_at', { withTimezone: true }).notNull(),
+    // Set when a rate change asks for a recalculation, cleared by the next one: the project shows as
+    // recalculating in between, with its previous valuation (RATE-03, P6-05).
+    staleSince: timestamp('stale_since', { withTimezone: true }),
   },
   (table) => [
     primaryKey({ columns: [table.organisationId, table.projectId] }),

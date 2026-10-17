@@ -366,9 +366,20 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   files one by one in that order in another organisation. With a `standard` queue policy instead of
   `key_strict_fifo` the test fails (3 runs out of 3): the advisory lock keeps imports apart but not in
   order. CALC-06: the same rows in three files give the same totals imported forwards or backwards.
-- [ ] **P6-05** Rate change → `project.recalculate` job, replacing the synchronous path from P4-03;
+- [x] **P6-05** Rate change → `project.recalculate` job, replacing the synchronous path from P4-03;
   "recalculating" state in the UI.
   AC: RATE-03 (asynchronous), CALC-05.
+  Done 2026-10-17: migration 0012. Adding, changing or deleting a rate marks the affected projects
+  (`project_totals.stale_since`) and enqueues `project.recalculate` in the request's transaction, under
+  the organisation's lock as before. Deleting a rate became a soft delete (`rates.deleted_at`): it leaves
+  every list and the resolution at once, but entries keep the amounts it gave them until the job revalues
+  the project in one transaction; the job then removes it. RATE-01's uniqueness is a partial unique index
+  over the rates not deleted, so a date can be reused at once. The worker revalues the projects it can
+  see under the payload's tenant (TEN-05), which clears their marks. The read models carry
+  `recalculating`; the dashboard shows a badge and the project page a notice, polling every 2 seconds
+  until the job is done, then refreshing the entries. Tests: the state in between (no worker yet: previous
+  valuation, marked), a delete, TEN-05, and the P4-03 tests now waiting for the worker. A live change on
+  Compose was applied by the job about half a second after the request.
 - [ ] **P6-06** Alerts: evaluation after every recalculation; raise, resolve, acknowledge; dashboard list.
   AC: ALR-01 … ALR-04.
 - [ ] **P6-07** Web: imports page (upload, history, row errors), alerts, recalculating badge.

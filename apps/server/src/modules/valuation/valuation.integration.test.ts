@@ -1,16 +1,24 @@
-// Valuation and totals (P4-03): RATE-03 (synchronous) through the API, the SQL valuation against the pure
-// functions (CALC-01, CALC-02, CALC-03, CALC-06), atomic recalculation (CALC-05) and concurrent rate
-// changes.
-import { randomUUID } from 'node:crypto';
+// Valuation and totals (P4-03, P6-05): RATE-03 through the API, with the recalculation in a job; the SQL
+// valuation against the pure functions (CALC-01, CALC-02, CALC-03, CALC-06), atomic recalculation
+// (CALC-05) and concurrent rate changes.
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { INestApplication } from '@nestjs/common';
 import {
   clients,
   eq,
+  isNotNull,
+  isNull,
   lockOrganisation,
   people,
   projects,
+  projectTotals,
   rates,
   recalculateProject,
 } from '@project-budgets/db';
+import { PgBoss } from 'pg-boss';
 import fc from 'fast-check';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -24,47 +32,59 @@ import {
   type StoredValuation,
   storedValuation,
 } from '../../testing/valuation.js';
+import { startWorker, testQueues } from '../../testing/worker.js';
 import type { ClientDto, PersonDto, ProjectDto } from '../catalog/catalog.dto.js';
+import type { ProjectRecalculateJob } from '../jobs/jobs.js';
+import { LocalFileStorage } from '../storage/file-storage.js';
 import { type RateRecord, resolveRate } from '../rates/rate-resolution.js';
 import type { RateDto } from '../rates/rates.dto.js';
 import { totalsOf, valueEntry } from './valuation.js';
 
-const pool = new Pool({ connectionString: inject('databaseUrls').runtime });
+const { runtime } = inject('databaseUrls');
+const pool = new Pool({ connectionString: runtime });
+const queues = testQueues();
+// Shared by the API instances here, so the owner's session works on each.
+const secret = randomBytes(32).toString('hex');
+// The worker application needs file storage; these tests import no files.
+const unusedStorage = new LocalFileStorage(mkdtempSync(join(tmpdir(), 'valuation-')));
 let api: TestApi;
+let worker: INestApplication;
 let owner: SignedInUser;
 
-async function call(method: string, path: string, body?: unknown) {
-  const response = await api.request(method, path, { cookie: owner.cookie, body });
+async function call(method: string, path: string, body?: unknown, on = api) {
+  const response = await on.request(method, path, { cookie: owner.cookie, body });
   const text = await response.text();
   return { status: response.status, body: text ? (JSON.parse(text) as unknown) : undefined };
 }
 
-async function addRate(path: string, body: Record<string, string>): Promise<RateDto> {
-  const added = await call('POST', path, body);
+async function addRate(path: string, body: Record<string, string>, on = api): Promise<RateDto> {
+  const added = await call('POST', path, body, on);
   expect(added.status).toBe(201);
   return added.body as RateDto;
 }
 
 /** An organisation with one client, two projects and two people, made through the API. */
-async function organisation() {
+async function organisation(on = api) {
   const id = await createOrganisation(pool, [{ userId: owner.id, role: 'owner' }]);
   const base = `/api/orgs/${id}`;
-  const client = (await call('POST', `${base}/clients`, { name: 'Client' })).body as ClientDto;
+  const client = (await call('POST', `${base}/clients`, { name: 'Client' }, on)).body as ClientDto;
   const project = async (code: string) =>
     (
-      await call('POST', `${base}/projects`, {
-        clientId: client.id,
-        code,
-        name: code,
-        budgetAmount: '10000',
-      })
+      await call(
+        'POST',
+        `${base}/projects`,
+        { clientId: client.id, code, name: code, budgetAmount: '10000' },
+        on,
+      )
     ).body as ProjectDto;
   const person = async (name: string) =>
     (
-      await call('POST', `${base}/people`, {
-        email: `${name.toLowerCase()}@example.test`,
-        name,
-      })
+      await call(
+        'POST',
+        `${base}/people`,
+        { email: `${name.toLowerCase()}@example.test`, name },
+        on,
+      )
     ).body as PersonDto;
   return {
     id,
@@ -76,6 +96,7 @@ async function organisation() {
   };
 }
 
+/** The organisation's rates, the deleted ones left out as resolution leaves them out. */
 function ratesOf(organisationId: string): Promise<RateRecord[]> {
   return inOrganisation(pool, organisationId, (tx) =>
     tx
@@ -86,8 +107,30 @@ function ratesOf(organisationId: string): Promise<RateRecord[]> {
         rate: rates.rate,
         effectiveFrom: rates.effectiveFrom,
       })
-      .from(rates),
+      .from(rates)
+      .where(isNull(rates.deletedAt)),
   );
+}
+
+/** The projects marked as recalculating. */
+function marked(organisationId: string) {
+  return inOrganisation(pool, organisationId, (tx) =>
+    tx
+      .select({ projectId: projectTotals.projectId })
+      .from(projectTotals)
+      .where(isNotNull(projectTotals.staleSince)),
+  );
+}
+
+/** Waits until the worker has run every recalculation the organisation asked for. */
+async function settled(organisationId: string): Promise<void> {
+  for (let attempt = 0; attempt < 300; attempt++) {
+    if ((await marked(organisationId)).length === 0) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('the recalculations didn’t finish');
 }
 
 /** The valuation the pure functions give for the stored entries: RATE-02, CALC-01 to CALC-03. */
@@ -115,15 +158,17 @@ async function amounts(organisationId: string, projectId: string) {
 }
 
 beforeAll(async () => {
-  api = await startApi({ pool });
+  api = await startApi({ pool, queues, secret });
+  worker = await startWorker({ databaseUrl: runtime, storage: unusedStorage, queues });
   owner = await signedInUser(api, pool, 'Olga');
 });
 
 afterAll(async () => {
+  await worker.close();
   await api.close();
 });
 
-describe('RATE-03 a rate change revalues the affected projects before the response (M1)', () => {
+describe('RATE-03 a rate change has the affected projects recalculated by a job (M2)', () => {
   it('a new project starts with zero totals', async () => {
     const { id, web } = await organisation();
 
@@ -150,6 +195,7 @@ describe('RATE-03 a rate change revalues the affected projects before the respon
 
     // A default rate values Anna's entries on both projects; Ben has no rate, so his stay unvalued.
     const defaultRate = await addRate(annaRates, { rate: '80', effectiveFrom: '2026-01-01' });
+    await settled(id);
     expect(await amounts(id, web.id)).toEqual({
       amounts: { [webJan]: '200.0000', [webFeb]: '80.0000', [benWeb]: null },
       totals: totals('280.0000', '7.50', '4.00'),
@@ -165,6 +211,7 @@ describe('RATE-03 a rate change revalues the affected projects before the respon
       effectiveFrom: '2026-02-01',
       projectId: web.id,
     });
+    await settled(id);
     expect((await amounts(id, web.id)).amounts).toMatchObject({
       [webJan]: '200.0000',
       [webFeb]: '100.0000',
@@ -178,17 +225,20 @@ describe('RATE-03 a rate change revalues the affected projects before the respon
         })
       ).status,
     ).toBe(200);
+    await settled(id);
     expect((await amounts(id, web.id)).totals).toEqual(totals('350.0000', '7.50', '4.00'));
 
     // Changing the default revalues the project without a project rate only.
     expect((await call('PATCH', `${base}/rates/${defaultRate.id}`, { rate: '90' })).status).toBe(
       200,
     );
+    await settled(id);
     expect((await amounts(id, app.id)).totals).toEqual(totals('270.0000', '3.00', '0.00'));
     expect((await amounts(id, web.id)).totals).toEqual(totals('350.0000', '7.50', '4.00'));
 
     // Without the project rate, the default applies again.
     expect((await call('DELETE', `${base}/rates/${projectRate.id}`)).status).toBe(204);
+    await settled(id);
     expect(await amounts(id, web.id)).toEqual({
       amounts: { [webJan]: '225.0000', [webFeb]: '90.0000', [benWeb]: null },
       totals: totals('315.0000', '7.50', '4.00'),
@@ -196,6 +246,7 @@ describe('RATE-03 a rate change revalues the affected projects before the respon
 
     // CALC-02: with no rate left, the entries are unvalued, not valued at zero.
     expect((await call('DELETE', `${base}/rates/${defaultRate.id}`)).status).toBe(204);
+    await settled(id);
     expect(await amounts(id, web.id)).toEqual({
       amounts: { [webJan]: null, [webFeb]: null, [benWeb]: null },
       totals: totals('0.0000', '7.50', '7.50'),
@@ -204,6 +255,126 @@ describe('RATE-03 a rate change revalues the affected projects before the respon
       amounts: { [appJan]: null },
       totals: totals('0.0000', '3.00', '3.00'),
     });
+  });
+
+  it('RATE-03 CALC-05 until the job runs, the projects show as recalculating with their previous valuation', async () => {
+    // Queues of their own and no worker yet, so the state in between can be looked at.
+    const ownQueues = testQueues();
+    // A pool of its own: closing an API instance closes its pool.
+    const ownApi = await startApi({
+      pool: new Pool({ connectionString: runtime }),
+      queues: ownQueues,
+      secret,
+    });
+    try {
+      const { id, base, web, app, anna } = await organisation(ownApi);
+      await insertEntries(pool, id, [
+        { projectId: web.id, personId: anna.id, workDate: '2026-01-10', hours: '2.00' },
+        { projectId: app.id, personId: anna.id, workDate: '2026-01-10', hours: '3.00' },
+      ]);
+      const consumption = async (projectId: string) =>
+        (await call('GET', `${base}/projects/${projectId}/consumption`, undefined, ownApi))
+          .body as {
+          consumedAmount: string;
+          recalculating: boolean;
+        };
+
+      const rate = await addRate(
+        `${base}/people/${anna.id}/rates`,
+        { rate: '80', effectiveFrom: '2026-01-01' },
+        ownApi,
+      );
+
+      // The default rate affects both projects: marked, still with the valuation they had.
+      expect((await marked(id)).map((row) => row.projectId).sort()).toEqual(
+        [web.id, app.id].sort(),
+      );
+      expect(await consumption(web.id)).toMatchObject({
+        consumedAmount: '0.00',
+        recalculating: true,
+      });
+      const ownWorker = await startWorker({
+        databaseUrl: runtime,
+        storage: unusedStorage,
+        queues: ownQueues,
+      });
+      try {
+        await settled(id);
+        expect(await consumption(web.id)).toMatchObject({
+          consumedAmount: '160.00',
+          recalculating: false,
+        });
+
+        // A deleted rate is gone from the lists at once, but its entries keep their amounts until
+        // the job revalues them, in one transaction (CALC-05); then the rate itself is removed.
+        await ownWorker.close();
+        expect((await call('DELETE', `${base}/rates/${rate.id}`, undefined, ownApi)).status).toBe(
+          204,
+        );
+        expect(
+          (await call('GET', `${base}/people/${anna.id}/rates`, undefined, ownApi)).body,
+        ).toEqual([]);
+        expect(await consumption(web.id)).toMatchObject({
+          consumedAmount: '160.00',
+          recalculating: true,
+        });
+        expect((await storedValuation(pool, id, web.id)).entries[0]?.rateId).toBe(rate.id);
+        // RATE-01 counts only rates that aren't deleted: the same date can be used again at once.
+        await addRate(
+          `${base}/people/${anna.id}/rates`,
+          { rate: '90', effectiveFrom: '2026-01-01' },
+          ownApi,
+        );
+      } finally {
+        await ownWorker.close();
+      }
+      const lastWorker = await startWorker({
+        databaseUrl: runtime,
+        storage: unusedStorage,
+        queues: ownQueues,
+      });
+      try {
+        await settled(id);
+        expect(await consumption(web.id)).toMatchObject({
+          consumedAmount: '180.00',
+          recalculating: false,
+        });
+        const left = await inOrganisation(pool, id, (tx) =>
+          tx.select({ id: rates.id }).from(rates).where(eq(rates.id, rate.id)),
+        );
+        expect(left).toEqual([]);
+      } finally {
+        await lastWorker.close();
+      }
+    } finally {
+      await ownApi.close();
+    }
+  });
+
+  it('TEN-05 a recalculation job naming another organisation’s project changes nothing there', async () => {
+    const mine = await organisation();
+    const theirs = await organisation();
+    await insertEntries(pool, theirs.id, [
+      { projectId: theirs.web.id, personId: theirs.anna.id, workDate: '2026-01-10', hours: '2.00' },
+    ]);
+    const before = await storedValuation(pool, theirs.id, theirs.web.id);
+
+    const job: ProjectRecalculateJob = { organisationId: mine.id, projectIds: [theirs.web.id] };
+    const id = await worker.get(PgBoss).send(queues.projectRecalculate, job);
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const [found] = await worker
+        .get(PgBoss)
+        .findJobs(queues.projectRecalculate, { id: id ?? '' });
+      if (found?.state === 'completed') {
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    const [found] = await worker.get(PgBoss).findJobs(queues.projectRecalculate, { id: id ?? '' });
+    expect(found?.state).toBe('completed');
+    expect(found?.output).toEqual({ recalculated: 0 });
+    expect(await storedValuation(pool, theirs.id, theirs.web.id)).toEqual(before);
   });
 });
 
@@ -352,6 +523,7 @@ describe('CALC-05 a project is recalculated atomically', () => {
       rate: '80',
       effectiveFrom: '2026-01-01',
     });
+    await settled(id);
     const before = await storedValuation(pool, id, web.id);
 
     let during: StoredValuation | undefined;
@@ -387,6 +559,7 @@ describe('CALC-05 a project is recalculated atomically', () => {
       rate: '80',
       effectiveFrom: '2026-01-01',
     });
+    await settled(id);
     const seen = new Set<string>();
     const check = async () => {
       const snapshot = await storedValuation(pool, id, web.id);
@@ -413,6 +586,9 @@ describe('CALC-05 a project is recalculated atomically', () => {
       await check();
     }
     await changes;
+    while ((await marked(id)).length > 0) {
+      await check();
+    }
     await check();
 
     expect(seen.has('80.0000')).toBe(true);
@@ -453,6 +629,7 @@ describe('concurrent rate changes', () => {
         }),
       ]);
       expect(responses.map((response) => response.status)).toEqual([200, 200, 201]);
+      await settled(id);
 
       const current = await ratesOf(id);
       for (const project of [web, app]) {

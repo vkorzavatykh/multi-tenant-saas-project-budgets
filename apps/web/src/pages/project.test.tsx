@@ -24,6 +24,7 @@ const consumption = {
   unvaluedHours: '4.00',
   burnRatePerWeek: '125.00',
   runwayWeeks: '67.20',
+  recalculating: false,
   weeks: [
     { weekStart: '2026-03-02', consumedAmount: '200.00', hours: '2.00' },
     { weekStart: '2026-03-16', consumedAmount: '300.00', hours: '3.00' },
@@ -100,6 +101,17 @@ describe('project page', () => {
     expect(stats.getByText('67.20 weeks')).toBeInTheDocument();
     expect(stats.getByText(including(`${hours('4.00')} without a rate`))).toBeInTheDocument();
     expect(screen.getByText('Northwind')).toBeInTheDocument();
+  });
+
+  it('RATE-03 while a rate change is applied, says the figures are the previous ones', async () => {
+    setUp('member', {
+      'GET /api/orgs/org-1/projects/p-web/consumption': {
+        body: { ...consumption, recalculating: true },
+      },
+    });
+    renderApp('/orgs/org-1/projects/p-web');
+
+    expect(await screen.findByText(/Recalculating with changed rates/)).toBeInTheDocument();
   });
 
   it('charts consumption per week, with the empty week in between', async () => {

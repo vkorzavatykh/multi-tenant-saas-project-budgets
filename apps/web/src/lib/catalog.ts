@@ -41,9 +41,13 @@ export function projectQuery(organisationId: string, projectId: string) {
   });
 }
 
+// While a rate change is being applied (RATE-03), the figures are polled until it finishes.
+const RECALCULATION_POLL_MS = 2_000;
+
 export function consumptionQuery(organisationId: string, projectId: string) {
   return queryOptions({
     queryKey: [...organisationKey(organisationId), 'project', projectId, 'consumption'],
+    refetchInterval: (query) => (query.state.data?.recalculating ? RECALCULATION_POLL_MS : false),
     queryFn: () =>
       unwrap(
         api.GET('/api/orgs/{organisationId}/projects/{projectId}/consumption', {
@@ -87,6 +91,10 @@ export function entriesQuery(organisationId: string, projectId: string) {
 export function dashboardQuery(organisationId: string) {
   return queryOptions({
     queryKey: [...organisationKey(organisationId), 'dashboard'],
+    refetchInterval: (query) =>
+      query.state.data?.projects.some((project) => project.recalculating)
+        ? RECALCULATION_POLL_MS
+        : false,
     queryFn: () => unwrap(api.GET('/api/orgs/{organisationId}/dashboard', params(organisationId))),
   });
 }

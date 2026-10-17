@@ -19,6 +19,7 @@ const project = {
   unvaluedHours: '4.00',
   burnRatePerWeek: '125.00',
   runwayWeeks: '67.20',
+  recalculating: false,
 };
 
 function setUp(role: 'owner' | 'member', projects: unknown[]) {
@@ -71,6 +72,13 @@ describe('dashboard', () => {
     );
     // "Today" is the organisation's, as the API sends it (CALC-04).
     expect(screen.getByText(new RegExp(`to ${day('2026-03-29')}`))).toBeInTheDocument();
+  });
+
+  it('RATE-03 a project being recalculated says so', async () => {
+    setUp('member', [{ ...project, recalculating: true }]);
+    renderApp('/orgs/org-1');
+
+    expect(await screen.findByText('Recalculating…')).toBeInTheDocument();
   });
 
   it('with no active projects, invites a manager to create one', async () => {

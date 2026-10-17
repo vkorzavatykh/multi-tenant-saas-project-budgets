@@ -39,6 +39,12 @@ export class ConsumptionDto {
     description: 'Remaining ÷ burn rate in weeks; null unless both are greater than zero (CALC-04)',
   })
   runwayWeeks!: string | null;
+
+  @ApiProperty({
+    description:
+      'A rate change is being applied: the figures are the previous valuation until it finishes (RATE-03)',
+  })
+  recalculating!: boolean;
 }
 
 export class DashboardProjectDto extends ConsumptionDto {

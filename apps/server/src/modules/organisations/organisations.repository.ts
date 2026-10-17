@@ -82,7 +82,10 @@ export class OrganisationsRepository {
     return { ...organisation, role };
   }
 
-  /** Whether the organisation has any rate: from then on its currency is fixed (domain §4). */
+  /**
+   * Whether the organisation has any rate: from then on its currency is fixed (domain §4). A deleted rate
+   * counts until its recalculation removes it, since entries still carry amounts it gave them.
+   */
   async hasRates(): Promise<boolean> {
     const rows = await this.context.current.transaction
       .select({ id: rates.id })

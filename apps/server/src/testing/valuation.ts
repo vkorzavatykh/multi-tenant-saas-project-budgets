@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 import {
   createDatabase,
   eq,
+  isNotNull,
+  lockOrganisation,
   projectTotals,
+  purgeDeletedRates,
+  recalculateProject,
   setTenantContext,
   timeEntries,
   type Transaction,
@@ -98,4 +102,22 @@ export function storedValuation(
     },
     { isolationLevel: 'repeatable read', accessMode: 'read only' },
   );
+}
+
+/**
+ * Does now what the `project.recalculate` job would do (P6-05), for tests that run no worker: revalues
+ * every project marked as recalculating and removes the deleted rates nothing refers to.
+ */
+export async function recalculateMarkedProjects(pool: Pool, organisationId: string): Promise<void> {
+  await inOrganisation(pool, organisationId, async (tx) => {
+    await lockOrganisation(tx, organisationId);
+    const marked = await tx
+      .select({ projectId: projectTotals.projectId })
+      .from(projectTotals)
+      .where(isNotNull(projectTotals.staleSince));
+    for (const { projectId } of marked) {
+      await recalculateProject(tx, organisationId, projectId);
+    }
+    await purgeDeletedRates(tx);
+  });
 }

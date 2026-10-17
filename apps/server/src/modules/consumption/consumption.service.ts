@@ -119,5 +119,6 @@ function consumptionOf(row: ConsumptionRow): Consumption {
     unvaluedHours: roundForDisplay(row.unvaluedHours),
     burnRatePerWeek: roundForDisplay(burnRate),
     runwayWeeks: runway === null ? null : roundForDisplay(runway),
+    recalculating: row.recalculating,
   };
 }

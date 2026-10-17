@@ -44,8 +44,10 @@ export class RatesService {
         effectiveFrom: input.effectiveFrom,
       }),
     );
-    // RATE-03: the affected projects are revalued before the request commits.
-    await this.valuation.recalculate(await this.valuation.affectedByRate(personId, projectId));
+    // RATE-03: the affected projects are recalculated by a job, enqueued with this change.
+    await this.valuation.requestRecalculation(
+      await this.valuation.affectedByRate(personId, projectId),
+    );
     await this.audit.record({
       action: 'rate.created',
       entity: 'rate',
@@ -64,7 +66,7 @@ export class RatesService {
         .map((field) => [field, input[field]]),
     );
     const after = found(await sameDateAsConflict(() => this.rates.update(id, changes)));
-    await this.valuation.recalculate(
+    await this.valuation.requestRecalculation(
       await this.valuation.affectedByRate(after.personId, after.projectId),
     );
     const changed = (['rate', 'effectiveFrom'] as const).filter(
@@ -89,13 +91,11 @@ export class RatesService {
 
   async remove(id: string): Promise<void> {
     await this.valuation.lock();
-    const rate = found(await this.rates.find(id));
-    // The entries valued with it become unvalued, the rate goes, and they are revalued with the
-    // rates that remain, all in this transaction (CALC-05).
-    await this.valuation.detachRate(id);
+    // Marked deleted: no longer listed or resolved, while its entries keep their valuation until the
+    // job revalues them with the rates that remain, in one transaction (CALC-05), and removes it.
     const removed = found(await this.rates.remove(id));
-    await this.valuation.recalculate(
-      await this.valuation.affectedByRate(rate.personId, rate.projectId),
+    await this.valuation.requestRecalculation(
+      await this.valuation.affectedByRate(removed.personId, removed.projectId),
     );
     await this.audit.record({
       action: 'rate.deleted',

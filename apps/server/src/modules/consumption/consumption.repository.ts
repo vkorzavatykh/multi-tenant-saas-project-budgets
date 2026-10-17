@@ -26,6 +26,7 @@ export interface ConsumptionRow {
   consumedHours: string;
   unvaluedHours: string;
   windowAmount: string;
+  recalculating: boolean;
 }
 
 /** Inclusive dates, YYYY-MM-DD. */
@@ -86,6 +87,7 @@ export class ConsumptionRepository {
         consumedAmount: sql<string>`coalesce(${projectTotals.consumedAmount}, 0)`,
         consumedHours: sql<string>`coalesce(${projectTotals.consumedHours}, 0)`,
         unvaluedHours: sql<string>`coalesce(${projectTotals.unvaluedHours}, 0)`,
+        recalculating: sql<boolean>`${projectTotals.staleSince} is not null`,
         // CALC-04: computed at read time from the stored amounts (ADR-012).
         windowAmount: sql<string>`coalesce((
           select sum(e.valued_amount) from app.time_entries e

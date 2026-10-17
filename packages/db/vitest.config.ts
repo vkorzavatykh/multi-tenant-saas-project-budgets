@@ -19,6 +19,8 @@ export default defineConfig({
           // Starts PostgreSQL in Docker (Testcontainers) and applies the migrations once per run.
           globalSetup: ['src/testing/global-setup.ts'],
           hookTimeout: 120_000,
+          // As in apps/server: under a parallel `pnpm verify`, catalogue queries can take seconds.
+          testTimeout: 30_000,
         },
       },
     ],

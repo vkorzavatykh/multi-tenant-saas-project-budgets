@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { startApi, type TestApi } from '../../testing/api.js';
 import { createOrganisation } from '../../testing/organisations.js';
 import { type SignedInUser, signedInUser } from '../../testing/users.js';
-import { insertEntries } from '../../testing/valuation.js';
+import { insertEntries, recalculateMarkedProjects } from '../../testing/valuation.js';
 import type { ClientDto, PersonDto, ProjectDto } from '../catalog/catalog.dto.js';
 import type {
   DashboardDto,
@@ -80,8 +80,9 @@ async function organisationWithEntries() {
     entry(web.id, anna.id, '2026-03-30', '1.00'), // tomorrow: consumed, but not in the window
     entry(app.id, anna.id, '2026-03-15', '12.00'),
   ]);
-  // Adding the rate values the entries on both projects (RATE-03).
+  // Adding the rate asks for a recalculation of both projects (RATE-03); done here as the job would.
   await org.post(`/people/${anna.id}/rates`, { rate: '100', effectiveFrom: '2026-01-01' });
+  await recalculateMarkedProjects(pool, id);
   return org;
 }
 
@@ -129,6 +130,7 @@ describe('dashboard', () => {
           burnRatePerWeek: '300.00',
           // Nothing left: no runway (CALC-04).
           runwayWeeks: null,
+          recalculating: false,
         },
         {
           id: web.id,
@@ -145,6 +147,7 @@ describe('dashboard', () => {
           // 2 h on the window's first day and 3 h today, at 100: 500 ÷ 4.
           burnRatePerWeek: '125.00',
           runwayWeeks: '67.20',
+          recalculating: false,
         },
       ],
     } satisfies DashboardDto);
@@ -183,6 +186,7 @@ describe('project consumption', () => {
       unvaluedHours: '4.00',
       burnRatePerWeek: '125.00',
       runwayWeeks: '67.20',
+      recalculating: false,
       weeks: [
         { weekStart: '2026-02-23', consumedAmount: '1000.00', hours: '10.00' },
         { weekStart: '2026-03-02', consumedAmount: '200.00', hours: '2.00' },
@@ -223,6 +227,7 @@ describe('entries', () => {
       { projectId: web.id, personId: ben.id, workDate: '2026-03-02', hours: '1.25' },
     ]);
     await post(`/people/${anna.id}/rates`, { rate: '85', effectiveFrom: '2026-01-01' });
+    await recalculateMarkedProjects(pool, id);
     const entries = `${base}/projects/${web.id}/entries`;
 
     const all = (await call(member, 'GET', entries)).body as EntryPageDto;

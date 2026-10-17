@@ -6,6 +6,12 @@ export interface ImportJob {
   importId: string;
 }
 
+/** What a `project.recalculate` job carries: the projects a rate change affects (RATE-03). */
+export interface ProjectRecalculateJob {
+  organisationId: string;
+  projectIds: string[];
+}
+
 interface QueueDefinition {
   name: string;
   /** Set when the queue is created; changing it later needs a migration. */
@@ -18,16 +24,21 @@ interface QueueDefinition {
 export class JobQueues {
   readonly importProcess: string;
   readonly importDeadLetter: string;
+  readonly projectRecalculate: string;
+  readonly projectRecalculateDeadLetter: string;
 
   constructor(prefix = '') {
     this.importProcess = `${prefix}import.process`;
     this.importDeadLetter = `${prefix}import.process.dead`;
+    this.projectRecalculate = `${prefix}project.recalculate`;
+    this.projectRecalculateDeadLetter = `${prefix}project.recalculate.dead`;
   }
 
   /** The queues and their policies, dead letter queues first (a queue's dead letter queue must exist). */
   definitions(): QueueDefinition[] {
     return [
       { name: this.importDeadLetter, options: {} },
+      { name: this.projectRecalculateDeadLetter, options: {} },
       {
         name: this.importProcess,
         // One organisation's imports run one at a time and in upload order (IMP-06); other
@@ -44,6 +55,19 @@ export class JobQueues {
           // An upper bound for one attempt, live worker or not; 100,000 rows take well under it.
           expireInSeconds: 900,
           deadLetter: this.importDeadLetter,
+        },
+      },
+      {
+        name: this.projectRecalculate,
+        // Order doesn't matter: a recalculation reads the rates as they are when it runs, and the
+        // advisory lock keeps it apart from the organisation's imports and rate changes.
+        options: {
+          retryLimit: 3,
+          retryDelay: 5,
+          retryBackoff: true,
+          heartbeatSeconds: 30,
+          expireInSeconds: 900,
+          deadLetter: this.projectRecalculateDeadLetter,
         },
       },
     ];

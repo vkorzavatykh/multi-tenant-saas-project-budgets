@@ -275,7 +275,13 @@ describe('one organisation’s imports', () => {
     // Queues of its own, worked only after both uploads, so the order is the queue's and not the
     // uploads' timing.
     const ownQueues = testQueues();
-    const ownApi = await startApi({ pool, storage, queues: ownQueues, secret });
+    // A pool of its own: closing an API instance closes its pool.
+    const ownApi = await startApi({
+      pool: new Pool({ connectionString: inject('databaseUrls').runtime }),
+      storage,
+      queues: ownQueues,
+      secret,
+    });
     try {
       const { id, base, web } = await organisation(ownApi);
       const send = async (row: string) =>
