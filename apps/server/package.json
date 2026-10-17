@@ -14,7 +14,8 @@
     "test:integration": "vitest run --project integration --passWithNoTests",
     "start:api": "node --enable-source-maps dist/main.api.js",
     "start:worker": "node --enable-source-maps dist/main.worker.js",
-    "start:migrate": "node --enable-source-maps dist/main.migrate.js"
+    "start:migrate": "node --enable-source-maps dist/main.migrate.js",
+    "start:seed": "node --enable-source-maps dist/main.seed.js"
   },
   "dependencies": {
     "@nestjs/common": "12.1.2",

@@ -255,9 +255,16 @@ Details: [runbook.md](runbook.md) §1.
   fails when an API property has no type in the OpenAPI document: three nullable fields came out as
   empty objects in the client and are fixed. A browser run against Compose added a client, project,
   person and rate, and the dashboard showed the expected consumption, burn rate and runway.
-- [ ] **P5-03** Seed: two fictional organisations; users for each role and one user in both organisations;
+- [x] **P5-03** Seed: two fictional organisations; users for each role and one user in both organisations;
   projects, rates including a rate change in the middle of a project, about 2,000 entries.
   AC: known expected totals for one seeded project, asserted by a test.
+  Done 2026-10-17: a `seed` service in Compose (`main.seed.ts`). Users sign up through Better Auth, so the
+  demo password from `.env` works at sign-in; each organisation is written in one transaction as
+  app_runtime through RLS and valued with production's SQL. 2,019 entries from a fixed pseudo-random
+  sequence, dated in whole weeks back from the seeding week: the amounts never change, the burn rate stays
+  current. The test asserts WEB-01's totals (also in the runbook), checks every project against the pure
+  functions, the mid-project rate change, the roles, sign-in and that a second run creates nothing. The
+  seed lives in apps/server rather than packages/db, since it uses Better Auth.
 - [ ] **P5-04** Playwright: (1) a seeded owner signs in and the dashboard shows the expected consumption;
   (2) an invitation is sent, read from Mailpit and accepted.
 - [ ] **P5-05** **M1 checkpoint.** From a fresh clone: `docker compose up` works and `pnpm verify` is

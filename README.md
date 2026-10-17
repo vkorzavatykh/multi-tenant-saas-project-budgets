@@ -12,9 +12,9 @@ PostgreSQL row-level security, each proven by tests (the isolation suite covers 
 The domain is in the API too: clients, projects with budgets, people, effective-dated rates, stored
 valuation with project totals recalculated on every rate change, and the dashboard and project read
 models (consumed %, burn rate, runway). The web app covers sign-up and sign-in, organisations, members
-and invitations, clients, projects, people and rates, the dashboard and the project page. Demo data and
-the end-to-end tests come next. `docker compose up --build`
-starts the stack ([runbook](docs/runbook.md) §3). This README will describe the system as it gets built.
+and invitations, clients, projects, people and rates, the dashboard and the project page. The end-to-end
+tests come next. `docker compose up --build` starts the stack and seeds two demo organisations
+([runbook](docs/runbook.md) §3). This README will describe the system as it gets built.
 
 ## Overview
 

@@ -75,10 +75,11 @@ apps/
     src/main.api.ts      entry point: HTTP API
     src/main.worker.ts   entry point: job worker (no HTTP except health)
     src/main.migrate.ts  entry point: one-off migrate task (as app_owner)
+    src/main.seed.ts     entry point: one-off demo seed (as app_runtime; users through Better Auth)
     src/modules/         auth, tenancy, organisations, catalog, rates, imports,
                          valuation, alerts, billing, ai, audit, health
 packages/
-  db/                  Drizzle schema, SQL migrations, RLS policies, roles, seed and large-seed scripts
+  db/                  Drizzle schema, SQL migrations, RLS policies, roles, large-seed script
   contracts/           OpenAPI document and the generated typed client used by web
   config/              shared TypeScript and lint configuration
 infra/                 AWS CDK app (M3)

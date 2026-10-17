@@ -72,7 +72,7 @@ AWS cost for the project is a few US dollars, within free-plan credits where the
 ```bash
 cp .env.example .env              # placeholders only; fill Stripe test keys when working on billing
 pnpm install
-docker compose up --build         # postgres → migrate → api, worker → web; mailpit (the seed comes in P5-03)
+docker compose up --build         # postgres → migrate → seed, api, worker → web; mailpit
 ```
 
 | URL | What |
@@ -105,6 +105,32 @@ The seed creates two fictional organisations, **Acme Studio** and **Globex Digit
 admin and one member each, plus one user who belongs to both. Their email addresses use the reserved
 `.test` domain, and the shared local password comes from `SEED_DEMO_PASSWORD` in `.env`. Known totals for
 one seeded project are asserted by a test, so the dashboard numbers can be checked by hand.
+
+The `seed` service runs on every `docker compose up` and leaves an organisation that exists alone; after
+`docker compose down -v` it creates everything again.
+
+| User | Acme Studio (EUR, Europe/Warsaw) | Globex Digital (USD, America/New_York) |
+|---|---|---|
+| alice.novak@acme-studio.test | owner | — |
+| adam.reyes@acme-studio.test | admin | — |
+| amelia.stone@acme-studio.test | member | — |
+| gary.brandt@globex-digital.test | — | owner |
+| grace.lin@globex-digital.test | — | admin |
+| george.hale@globex-digital.test | — | member |
+| sam.rivera@freelance.test | member | admin |
+
+What to look for (2,019 entries over 30 weeks, ending the week before the seed ran, so the burn rate is
+always current):
+
+| Project | What it shows |
+|---|---|
+| **WEB-01** Website relaunch (Acme) | The asserted totals: **€74,758.75 consumed of €100,000.00 (75%), 853.00 hours, none unvalued**, 353 entries. Anna's default rate rises from 85.00 to 95.00 ten weeks back, and Dev's project rate of 110.00 starts thirteen weeks back |
+| **BRAND-03** Brand refresh (Acme) | 92% consumed: the 90% alert's case (M2) |
+| **OPS-04** Hosting migration (Acme) | Archived: not on the dashboard |
+| **DATA-11** Analytics dashboard (Globex) | 114.00 hours without a rate (Ivy Chen has none), shown apart from the amount (CALC-02) |
+| **SUP-12** Support retainer (Globex) | Over budget (103%): negative remaining budget and no runway |
+
+The amounts don't depend on the day the seed ran; the burn rate and runway do.
 
 ### Everyday commands
 

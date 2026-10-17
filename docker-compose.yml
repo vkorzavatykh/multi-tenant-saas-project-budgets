@@ -1,7 +1,7 @@
 # The local stack (docs/runbook.md §3). Settings come from .env: run `cp .env.example .env` first.
 
-# One server image for the API, the worker and the migrate task (ADR-002). The api service builds it;
-# the others use the same tag and never pull it.
+# One server image for the API, the worker and the migrate and seed tasks (ADR-002). The api service
+# builds it; the others use the same tag and never pull it.
 x-server: &server
   image: project-budgets-server:local
   pull_policy: never
@@ -45,6 +45,19 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Demo data (runbook §3): two organisations, their users and about 2,000 entries. It leaves an
+  # existing organisation alone, so every `docker compose up` can run it.
+  seed:
+    <<: *server
+    command: ['node', '--enable-source-maps', 'dist/main.seed.js']
+    environment:
+      DATABASE_URL: *runtime-database-url
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set it in .env, see .env.example}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:?set it in .env, see .env.example}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   api:
     <<: *server
