@@ -15,11 +15,13 @@ Rules for anyone changing this repository, including AI coding agents.
 
 ## Rules
 
-- This is a personal proof of concept whose **whole history will become public**. Never commit secrets,
-  real email addresses, account IDs or `.env`; only `.env.example` with placeholders. The pre-commit hook
-  runs gitleaks; never bypass it with `--no-verify`.
-- Until publication the repository is a **private** GitHub repository (ADR-022). Push only when the owner
-  asks, and never change its visibility: making it public is P11-04.
+- This is a personal proof of concept whose **whole history is public** once the owner publishes it, and
+  from then on every commit is public as soon as it is pushed (ADR-023). Never commit secrets, real email
+  addresses, account IDs or `.env`; only `.env.example` with placeholders. The pre-commit hook runs
+  gitleaks; never bypass it with `--no-verify`.
+- The repository is a **private** GitHub repository until the owner makes it public (ADR-022, ADR-023).
+  Push only when the owner asks, and never change its visibility: making it public is P11-04, and it is
+  the owner's action.
 - **Tenant isolation:** every tenant table gets `organisation_id`, the RLS policy from `tenantPolicy()`
   (`USING` and `WITH CHECK`), forced RLS and grants for `app_runtime`, all in the same migration. Its
   foreign keys to other tenant tables include `organisation_id`. Catalogue tests in `packages/db` fail

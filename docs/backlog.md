@@ -1,8 +1,9 @@
 # Implementation Backlog
 
-> The repository is private on GitHub during development and made public after the implementation
-> (ADR-022). The backlog lives in this file instead of GitHub issues, so it is public with the history. Task IDs go into commit messages
-> (`P6-02: import job`), so every commit can be traced to a task and its acceptance criteria.
+> The repository is private on GitHub during development (ADR-022) and is made public while still in
+> progress, before M3 (ADR-023). The backlog lives in this file instead of GitHub issues, so it is public
+> with the history. Task IDs go into commit messages (`P6-02: import job`), so every commit can be traced
+> to a task and its acceptance criteria.
 
 Ordered tasks per phase, each with acceptance criteria (AC). Rule IDs refer to
 [domain.md](domain.md). Estimates are **focused working time** for one engineer, not calendar time.
@@ -533,6 +534,17 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
 - [ ] **P11-03** Pre-publication review: `gitleaks detect` over the **whole history**; check the history
   for anything that shouldn't be public; dependency licences; every README link works.
 - [ ] **P11-04** Publish: make the private repository `vkorzavatykh/multi-tenant-saas-project-budgets`
-  public (ADR-022), turn on secret scanning, push protection and Dependabot, and add the `main` ruleset
-  with the CI checks required.
+  public (ADR-022, ADR-023), turn on secret scanning, push protection and Dependabot, and add the `main`
+  ruleset with the CI checks required.
   AC: CI is green on `main` when the repository becomes public.
+
+Added on 2026-12-29 (owner's decision, ADR-023): the review (P11-03) and the publication (P11-04) move to
+before Phase 8, and the repository is published as work in progress. P11-01 and P11-02 stay at the end.
+Two tasks come before the switch:
+
+- [ ] **P11-05** Dependencies updated: ten weeks have passed since the last change.
+  AC: `pnpm audit` reports no known vulnerability; `pnpm verify` and the journeys are green.
+- [ ] **P11-06** README for the published, unfinished state: the state of each milestone, what is built
+  and what is only planned, how to run it, where the proofs are, the CI badge. P11-01 still writes the
+  final README.
+  AC: the README presents no M3 part as built; its links work.

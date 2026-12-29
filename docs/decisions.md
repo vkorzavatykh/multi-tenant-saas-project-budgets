@@ -31,7 +31,8 @@
 | 019 | Email: Mailpit locally; on AWS, seeded users and email written to logs | Accepted |
 | 020 | Until publication the repository is local only; checks run through `pnpm verify`; CI first runs on GitHub at publication | Superseded by ADR-022 |
 | 021 | HTTPS on `budgets.frontward-solutions.com`, a delegated subdomain; CloudFront certificate in `us-east-1` | Accepted |
-| 022 | A private GitHub repository during development, made public at publication; CI runs on every push | Accepted (owner) |
+| 022 | A private GitHub repository during development, made public at publication; CI runs on every push | Accepted (owner); the time of publication amended by ADR-023 |
+| 023 | The repository is published while in progress: after M2's code, before M3 | Accepted (owner) |
 
 ---
 
@@ -343,6 +344,9 @@
 
 ### ADR-022 — Private GitHub repository during development
 
+> Amended on 2026-12-29 by [ADR-023](#adr-023--publication-while-in-progress-before-m3): the repository is
+> made public before the implementation is finished. The rest of this decision stands.
+
 - **Context.** ADR-020 kept the repository on the workstation until publication. With Phase 2 done, the
   owner wants a copy off the machine, and CI running on GitHub long before the repository is published.
 - **Decision.** From 2026-10-15 the repository is the private GitHub repository
@@ -359,3 +363,29 @@
   history, including commit author emails, is visible on GitHub to anyone given access, and public after
   publication. CI uses Actions minutes from the account's private-repository allowance. Pushing is
   something the owner asks for; nothing is pushed automatically.
+
+### ADR-023 — Publication while in progress, before M3
+
+- **Context.** ADR-022 keeps the repository private until the implementation is done, with publication as
+  the last task of Phase 11. The build paused on 2026-10-17 with M1 complete and M2 built up to its manual
+  Stripe check ([P7-06](backlog.md#phase-7--billing-m2)) and its checkpoint. M3 (the AI explanation, the
+  performance investigation and the AWS deployment) hasn't started and has no date. Until it is done,
+  nothing of the two finished milestones can be shown.
+- **Decision.** The owner makes the repository public before M3, as work in progress. The pre-publication
+  review and the publication itself ([P11-03, P11-04](backlog.md#phase-11--documentation-packaging-publication-m3))
+  are brought forward; the final README, the screenshots and the video (P11-01, P11-02) stay at the end.
+  Three conditions hold at the switch: the review has passed, `pnpm audit` reports no known vulnerability
+  (P11-05), and CI is green on `main`. Until the final README, the README says what is built and what is
+  only planned (P11-06). From the switch on, the rest is built in public.
+- **Why.** Each milestone ends with a working, tested system
+  ([architecture §1](architecture.md#1-scope-and-milestones)), so M1 and M2 can be read and run without M3,
+  and every rule of theirs has its test today. Waiting for M3 adds nothing to them.
+- **Alternatives.** Keeping ADR-022 (nothing unfinished in public, but the finished milestones stay unseen
+  for as long as M3 takes); a second, public repository holding a snapshot (two histories to keep in step,
+  and the history that ties each commit to a task is lost).
+- **Consequences.** Every commit is public as soon as it is pushed. The gitleaks hook is joined by GitHub's
+  secret scanning and push protection from the day of the switch, and Dependabot runs from then on, not
+  from the end of the project; CI has to stay green on `main` while the work goes on. The unfinished parts
+  are visible: the documents mark them with their milestone, and the README's status changes with every
+  milestone. The open tasks of Phase 7 and Phases 8–11 keep their order. Changing the visibility remains
+  the owner's action ([AGENTS.md](../AGENTS.md)).
