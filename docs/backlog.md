@@ -542,8 +542,20 @@ Added on 2026-12-29 (owner's decision, ADR-023): the review (P11-03) and the pub
 before Phase 8, and the repository is published as work in progress. P11-01 and P11-02 stay at the end.
 Two tasks come before the switch:
 
-- [ ] **P11-05** Dependencies updated: ten weeks have passed since the last change.
+- [x] **P11-05** Dependencies updated: ten weeks have passed since the last change.
   AC: `pnpm audit` reports no known vulnerability; `pnpm verify` and the journeys are green.
+  Done 2026-12-29: `pnpm audit` listed 44 advisories (2 critical, 15 high), most of them in development
+  tools and some in what runs: body-parser and multer under NestJS, Better Auth, React Router and
+  nodemailer. Updated within their major versions: NestJS 12.7.6 with @nestjs/swagger 12.2.0, Better Auth
+  1.7.32 with its NestJS package 2.8.1, nodemailer 10.6.11, React Router 8.5.5, Vite 8.3.8, Testcontainers
+  12.2.4, shadcn 4.24.1, ESLint 10.17.0 and typescript-eslint 8.77.0; the indirect dependencies were
+  resolved again to their patched releases. pg-boss stays (its schema is a migration, ADR-004), and so
+  does the Stripe SDK (its API version is the fixtures'). drizzle-kit's schema loader pins an esbuild
+  with an advisory, so `pnpm-workspace.yaml` gives it the esbuild drizzle-kit itself uses, and
+  `pnpm db:generate` still finds no schema change. typescript-eslint's strict set gained
+  `no-unsafe-class-instance-assignment`, switched off for the server, where NestJS's options and the DTOs
+  are classes written as object literals. Result: no known vulnerabilities; `pnpm verify` passes (148
+  unit and 257 integration tests), and the journeys pass against images built from this tree.
 - [ ] **P11-06** README for the published, unfinished state: the state of each milestone, what is built
   and what is only planned, how to run it, where the proofs are, the CI badge. P11-01 still writes the
   final README.

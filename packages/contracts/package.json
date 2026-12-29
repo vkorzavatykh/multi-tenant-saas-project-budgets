@@ -22,7 +22,7 @@
   "devDependencies": {
     "@project-budgets/config": "workspace:*",
     "@project-budgets/server": "workspace:*",
-    "eslint": "10.12.0",
+    "eslint": "10.17.0",
     "openapi-typescript": "7.13.0",
     "typescript": "6.0.3",
     "vitest": "5.0.3"

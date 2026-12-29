@@ -176,7 +176,9 @@ Layer 3, the tests (the isolation suite, TEN-03):
 
 - **No secrets in Git, ever.** gitleaks runs as a pre-commit hook from the first commit, because the
   whole history becomes public at publication. Only `.env.example` with placeholders is committed.
-- Lockfile committed; dependencies pinned through it; Dependabot turned on at publication.
+- Lockfile committed; dependencies pinned through it. `pnpm audit` has to report no known vulnerability
+  before the repository is published ([P11-05](backlog.md#phase-11--documentation-packaging-publication-m3));
+  from publication on, Dependabot reports new ones.
 - GitHub Actions pinned by commit SHA, with `permissions: contents: read` at the top level of every
   workflow.
 - Container images built from pinned base images; the application runs as a non-root user.

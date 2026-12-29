@@ -141,6 +141,7 @@ pnpm dev                    # Vite dev server with hot reload, after building wh
 pnpm verify                 # exactly what CI's verify job runs: its steps in .github/workflows/ci.yml (install
                             # check, format, lint, typecheck, unit and integration tests, build)
 actionlint                  # checks the workflow file before it is pushed; CI runs on GitHub (ADR-022)
+pnpm audit                  # known vulnerabilities in the locked dependencies; none at publication (P11-05)
 pnpm format                 # rewrite files with Prettier (pnpm format:check only reports)
 pnpm lint                   # ESLint in every package (pnpm typecheck and pnpm build likewise, through Turborepo)
 pnpm test                   # unit tests
