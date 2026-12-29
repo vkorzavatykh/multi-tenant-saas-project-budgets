@@ -531,12 +531,22 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
 - [ ] **P11-01** Final README: problem, demo workflow, architecture diagram, how to run it, the rules →
   tests table, limitations, about the author, disclaimer.
 - [ ] **P11-02** Screenshots and a 2–3 minute video.
-- [ ] **P11-03** Pre-publication review: `gitleaks detect` over the **whole history**; check the history
+- [x] **P11-03** Pre-publication review: `gitleaks detect` over the **whole history**; check the history
   for anything that shouldn't be public; dependency licences; every README link works.
+  Done 2026-12-29 at 9435a03, before Phase 8 (ADR-023): `gitleaks git` over the whole history, 63
+  commits, found no leaks, and `.env` was never committed. Every line ever committed (`git log -p --all`)
+  was searched for local paths, keys, account and customer identifiers, phone numbers and email
+  addresses: the only real address is the commit identity; the others are `.test` and `example`
+  addresses and one package author in the lockfile, and the Stripe fixture holds `…_fixture` IDs only.
+  Licences (`pnpm -r licenses list`) of the 714 packages: MIT, Apache-2.0, ISC and BSD for nearly all;
+  MPL-2.0 for lightningcss, a build tool used unchanged; OFL-1.1 for the Geist font; none of the GPL
+  family. Every relative link and heading anchor in the README, AGENTS.md and `docs/` resolves. gitleaks
+  runs over the history again before the switch, whatever has been committed since.
 - [ ] **P11-04** Publish: make the private repository `vkorzavatykh/multi-tenant-saas-project-budgets`
   public (ADR-022, ADR-023), turn on secret scanning, push protection and Dependabot, and add the `main`
   ruleset with the CI checks required.
   AC: CI is green on `main` when the repository becomes public.
+  Prepared 2026-12-29: P11-03, P11-05 and P11-06 are done. The switch and the settings are the owner's.
 
 Added on 2026-12-29 (owner's decision, ADR-023): the review (P11-03) and the publication (P11-04) move to
 before Phase 8, and the repository is published as work in progress. P11-01 and P11-02 stay at the end.
