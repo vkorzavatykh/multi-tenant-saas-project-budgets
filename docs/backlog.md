@@ -1,9 +1,9 @@
 # Implementation Backlog
 
-> The repository is private on GitHub during development (ADR-022) and is made public while still in
-> progress, before M3 (ADR-023). The backlog lives in this file instead of GitHub issues, so it is public
-> with the history. Task IDs go into commit messages (`P6-02: import job`), so every commit can be traced
-> to a task and its acceptance criteria.
+> The repository was private on GitHub during development (ADR-022) and has been public since 2026-12-29,
+> while still in progress, before M3 (ADR-023). The backlog lives in this file instead of GitHub issues,
+> so it is public with the history. Task IDs go into commit messages (`P6-02: import job`), so every
+> commit can be traced to a task and its acceptance criteria.
 
 Ordered tasks per phase, each with acceptance criteria (AC). Rule IDs refer to
 [domain.md](domain.md). Estimates are **focused working time** for one engineer, not calendar time.
@@ -542,11 +542,17 @@ Added after the M1 checkpoint (2026-10-17, owner's request):
   MPL-2.0 for lightningcss, a build tool used unchanged; OFL-1.1 for the Geist font; none of the GPL
   family. Every relative link and heading anchor in the README, AGENTS.md and `docs/` resolves. gitleaks
   runs over the history again before the switch, whatever has been committed since.
-- [ ] **P11-04** Publish: make the private repository `vkorzavatykh/multi-tenant-saas-project-budgets`
+- [x] **P11-04** Publish: make the private repository `vkorzavatykh/multi-tenant-saas-project-budgets`
   public (ADR-022, ADR-023), turn on secret scanning, push protection and Dependabot, and add the `main`
   ruleset with the CI checks required.
   AC: CI is green on `main` when the repository becomes public.
   Prepared 2026-12-29: P11-03, P11-05 and P11-06 are done. The switch and the settings are the owner's.
+  Done 2026-12-29: the owner made the repository public with f356855 at its head, and CI (`verify` and
+  `e2e`) is green on that commit. Secret scanning, push protection and Dependabot alerts are on, and no
+  alert is open. The `main` ruleset requires `verify` and `e2e` from GitHub Actions and blocks deleting
+  the branch and force-pushing to it. The repository's admin role may bypass it, so the owner's pushes
+  to `main` still go in directly, and CI runs on them afterwards. gitleaks over the whole history, 64
+  commits, again found no leaks.
 
 Added on 2026-12-29 (owner's decision, ADR-023): the review (P11-03) and the publication (P11-04) move to
 before Phase 8, and the repository is published as work in progress. P11-01 and P11-02 stay at the end.
