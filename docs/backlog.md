@@ -556,7 +556,11 @@ Two tasks come before the switch:
   `no-unsafe-class-instance-assignment`, switched off for the server, where NestJS's options and the DTOs
   are classes written as object literals. Result: no known vulnerabilities; `pnpm verify` passes (148
   unit and 257 integration tests), and the journeys pass against images built from this tree.
-- [ ] **P11-06** README for the published, unfinished state: the state of each milestone, what is built
+- [x] **P11-06** README for the published, unfinished state: the state of each milestone, what is built
   and what is only planned, how to run it, where the proofs are, the CI badge. P11-01 still writes the
   final README.
   AC: the README presents no M3 part as built; its links work.
+  Done 2026-12-29: the state of each milestone in a table; billing among what is built; the system
+  context without the M3 parts; the stack split into what is in the repository and what is planned; a
+  table from claims to rules to the tests that prove them; the limitations. The status had still named
+  billing as next.
